@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { catchUpTimer } from '../timer/catchUp';
 import { TICK_MS } from '../timer/constants';
 import { getPhaseProgress, getRoundProgress } from '../timer/math';
 import type { Phase, SessionMode, TimerSettings } from '../timer/types';
@@ -73,35 +74,6 @@ export function useTimerSession({ settings, feedback }: UseTimerSessionOptions) 
     feedbackRef.current.notifyTransition('complete');
   }, []);
 
-  const advancePhase = useCallback(() => {
-    const currentPhase = phaseRef.current;
-    const currentRound = roundRef.current;
-    const currentSettings = settingsRef.current;
-
-    if (currentPhase === 'delay') {
-      applyPhaseState('active', 1, currentSettings.activeSeconds);
-      feedbackRef.current.notifyTransition('active');
-      return;
-    }
-
-    if (currentPhase === 'active') {
-      if (currentRound >= currentSettings.rounds) {
-        finishSession();
-        return;
-      }
-
-      applyPhaseState('rest', currentRound, currentSettings.restSeconds);
-      feedbackRef.current.notifyTransition('rest');
-      return;
-    }
-
-    if (currentPhase === 'rest') {
-      const nextRound = currentRound + 1;
-      applyPhaseState('active', nextRound, currentSettings.activeSeconds);
-      feedbackRef.current.notifyTransition('active');
-    }
-  }, [applyPhaseState, finishSession]);
-
   useEffect(() => {
     if (mode !== 'running') {
       return;
@@ -112,13 +84,29 @@ export function useTimerSession({ settings, feedback }: UseTimerSessionOptions) 
         return;
       }
 
-      const nextRemaining = Math.max(0, deadlineRef.current - Date.now());
+      const result = catchUpTimer(phaseRef.current, roundRef.current, deadlineRef.current, Date.now(), settingsRef.current);
+      if (result.phase === 'complete') {
+        finishSession();
+        return;
+      }
+      if (result.transitioned) {
+        phaseRef.current = result.phase;
+        roundRef.current = result.round;
+        deadlineRef.current = result.deadline;
+        setPhase(result.phase);
+        setRound(result.round);
+        setPhaseDuration(result.duration);
+        feedbackRef.current.notifyTransition(result.phase);
+      }
+      const nextRemaining = result.remaining;
+      remainingMsRef.current = nextRemaining;
       setRemainingMs(nextRemaining);
 
       const nextWholeSeconds = Math.ceil(nextRemaining / 1000);
       const lastWholeSeconds = wholeSecondsRef.current;
 
       if (
+        !result.transitioned &&
         lastWholeSeconds !== nextWholeSeconds &&
         nextWholeSeconds > 0 &&
         nextWholeSeconds <= 3 &&
@@ -129,9 +117,6 @@ export function useTimerSession({ settings, feedback }: UseTimerSessionOptions) 
 
       wholeSecondsRef.current = nextWholeSeconds;
 
-      if (nextRemaining <= 0) {
-        advancePhase();
-      }
     };
 
     tick();
@@ -140,7 +125,7 @@ export function useTimerSession({ settings, feedback }: UseTimerSessionOptions) 
     return () => {
       window.clearInterval(interval);
     };
-  }, [advancePhase, mode]);
+  }, [finishSession, mode]);
 
   const startSession = useCallback(async () => {
     await feedbackRef.current.ensureAudioContext();
