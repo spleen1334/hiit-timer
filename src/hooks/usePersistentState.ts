@@ -18,19 +18,18 @@ export function usePersistentState<T>(
 ) {
   const { parse, serialize = defaultSerialize } = options;
   const isInitialPersist = useRef(true);
+  const initialError = useRef<Error | null>(null);
   const [value, setValue] = useState<T>(() => {
-    const stored = readLocalStorageItem(key);
-
-    if (stored === null || stored === undefined) {
-      return getFallback();
-    }
-
     try {
+      const stored = readLocalStorageItem(key);
+      if (stored === null || stored === undefined) return getFallback();
       return parse(stored);
-    } catch {
+    } catch (error) {
+      initialError.current = error instanceof Error ? error : new Error('Unable to read saved data.');
       return getFallback();
     }
   });
+  const [persistenceError, setPersistenceError] = useState<Error | null>(initialError.current);
 
   useEffect(() => {
     if (options.skipInitialPersist && isInitialPersist.current) {
@@ -43,6 +42,7 @@ export function usePersistentState<T>(
     try {
       writeLocalStorageItem(key, serialize(value));
     } catch (error) {
+      setPersistenceError((previous) => previous ?? (error instanceof Error ? error : new Error('Unable to save data.')));
       if (!options.recover) {
         return;
       }
@@ -69,7 +69,8 @@ export function usePersistentState<T>(
     }
   }, [key, options, serialize, value]);
 
-  return [value, setValue] as const;
+  // Additive third tuple member: callers may render a non-blocking storage warning.
+  return [value, setValue, persistenceError] as const;
 }
 
 export function usePersistedState<T>(spec: PersistedStateSpec<T>) {
