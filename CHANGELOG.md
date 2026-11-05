@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-11-05
+
 ### Fixed
 
 - Imports validate before replacement confirmation; Plan/Timer writes attempt rollback on partial failure.
