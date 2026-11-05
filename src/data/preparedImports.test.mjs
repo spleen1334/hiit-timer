@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { preparePlanTimerImport, commitPlanTimerImport } from './planTimerData.ts';
 import { prepareBodyCsvImport, commitBodyCsvImport } from './bodyCsv.ts';
+import { persistedState } from './persistedState.ts';
 
 const payload = (localStorage) => JSON.stringify({ type: 'pulse-trainer-plan-timer', version: 1, localStorage });
 const csv = 'date,weightKg,bodyFatPercent,heightCm,ageYears\n2026-01-01,80,20,180,30';
@@ -35,6 +36,18 @@ test('malformed imports never change storage', () => {
   }
   for (const input of [csv.replace('180', '-1'), csv.replace('80,20', 'bad,20'), csv.replace('30', '999'), csv.replace('80', '"80"oops')]) assert.throws(() => prepareBodyCsvImport(input));
   assert.deepEqual([...values], before);
+});
+
+test('direct and wrapped programs round-trip through the actual persisted-state parser', async () => {
+  const program = { warmup: 'Custom warmup', workout: 'Unfinished workout text preserved verbatim', cardio: 'Custom cardio', cooldown: 'Custom cooldown', notes: 'My custom notes' };
+  for (const candidate of [program, { schemaVersion: 3, trainingProgram: program }]) {
+    const values = storage(); const before = new Map(values);
+    const prepared = preparePlanTimerImport(payload({ 'pulse-trainer-program': JSON.stringify(candidate) }));
+    assert.deepEqual(values, before);
+    await commitPlanTimerImport(prepared);
+    const restored = persistedState.trainingProgram.parse(values.get('pulse-trainer-program'));
+    assert.deepEqual(restored, program);
+  }
 });
 
 test('partial write failure restores exact previous values, including missing keys', async () => {

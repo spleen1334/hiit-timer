@@ -53,7 +53,11 @@ export function preparePlanTimerImport(rawJson: string): PreparedPlanTimerImport
   if (!parsed || parsed.type !== TYPE || parsed.version !== 1 || !parsed.localStorage || typeof parsed.localStorage !== 'object' || Array.isArray(parsed.localStorage)) throw new Error('Invalid plan and timer export.');
   const data = parsed.localStorage as Record<string, unknown>;
   for (const [key, value] of Object.entries(data)) if (!isAppLocalStorageKey(key) || keys.indexOf(key as AppLocalStorageKey) < 0 || typeof value !== 'string') throw new Error('Invalid plan and timer export.');
-  for (const [key, value] of Object.entries(data)) validateValue(key, value as string);
+  for (const [key, value] of Object.entries(data)) {
+    validateValue(key, value as string);
+    // Persisted state expects a direct program, not the standalone export wrapper.
+    if (key === 'pulse-trainer-program') data[key] = JSON.stringify(parseTrainingProgramImport(value as string));
+  }
   const replacedKeys = keys.filter((key) => Object.prototype.hasOwnProperty.call(data, key));
   const prepared = Object.freeze({ count: replacedKeys.length, replacedKeys: Object.freeze(replacedKeys), removedKeys: Object.freeze(keys.filter((key) => !replacedKeys.includes(key))) });
   preparedImports.set(prepared, { ...data } as Payload['localStorage']);
