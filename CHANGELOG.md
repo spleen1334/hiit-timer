@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Imports validate before replacement confirmation; Plan/Timer writes attempt rollback on partial failure.
+- HIIT sessions catch up after delayed callbacks, including when paused before the next tick.
+- Fresh Body storage starts empty instead of persisting demonstration measurements.
+- Body imports validate calendar dates and percentages without depending on row or object-key order.
+- Timer settings reject non-finite values and normalize integer settings.
+- Body storage failures show retry/error feedback and preserve unsaved drafts.
+- Stopwatch sessions hide mode navigation and Settings consistently with HIIT sessions.
+- Wake locks handle pending requests and visibility restoration safely.
+- Storage access failures no longer prevent startup or automatically overwrite unread saved data.
+- Offline builds precache compiled assets and retain unrelated applications' caches.
+
+### Changed
+
+- Split Body chart calculations, rendering, sheet behavior, and styles into focused modules.
+- Removed obsolete Plan UI and unused persistence recovery machinery while preserving data migrations.
+- Display the application version in Settings and expose all regression tests through `npm test`.
+
 ## [1.3.0] - 2026-08-23
 
 ### Changed

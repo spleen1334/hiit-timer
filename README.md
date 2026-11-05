@@ -71,7 +71,7 @@ Existing exercise arrays and plan backups migrate automatically. Unsupported leg
 - Body-fat graph series is optional and off by default
 - Tap/click graph points to inspect date, weight, and body-fat values
 - Recent entries are collapsed by default and load in small chunks
-- Body data persists in `localStorage`
+- Body data persists in IndexedDB; legacy `localStorage` data migrates automatically
 
 ### Settings
 - Opened from the global top app bar, outside Timer, Plan, and Body content
@@ -80,8 +80,10 @@ Existing exercise arrays and plan backups migrate automatically. Unsupported leg
 - Language and sound controls
 - PWA install action
 - Application Data import/export for app-owned `localStorage` data
+- Imports validate before confirmation; failed Plan/Timer writes attempt rollback and report incomplete restoration
 - Optional Google Drive export section, disabled until `VITE_GOOGLE_CLIENT_ID` is configured
 - Delete Data section with typed `YES` confirmations for timer history and body data
+- Application version shown in Settings, sourced from `package.json`
 
 ## Tech stack
 
@@ -168,11 +170,24 @@ Production build:
 npm run build
 ```
 
+Run regression tests (parser, timer lifecycle, storage, imports, and service worker):
+
+```bash
+npm test
+```
+
+Production builds generate `precache-manifest.js` for the compiled offline assets.
+Check the generated asset list after building with `node scripts/check-precache.mjs /`
+or, for GitHub Pages, `node scripts/check-precache.mjs /hiit-timer/`.
+
 Preview build:
 
 ```bash
 npm run preview
 ```
+
+After a GitHub Pages build, use `npm run preview -- --base=/hiit-timer/`
+and open `/hiit-timer/` so preview serves assets under the same base path.
 
 ## GitHub Pages deploy
 
