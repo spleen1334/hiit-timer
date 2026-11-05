@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { version } from '../../../package.json';
 import { downloadBodyCsvExport, importBodyCsv } from '../../data/bodyCsv';
 import { downloadPlanTimerDataExport, importPlanTimerData } from '../../data/planTimerData';
 import { exportAppDataToGoogleDrive, isGoogleDriveConfigured, preloadGoogleDriveAuth } from '../../integrations/googleDrive';
@@ -330,6 +331,7 @@ export function SettingsScreen({
             </button>
           </div>
         </section>
+        <p className="settings-card-hint">Version {version}</p>
       </div>
     </section>
   );
