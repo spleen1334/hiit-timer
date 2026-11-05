@@ -1,38 +1,41 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { canRequestWakeLock } from '../timer/platform';
 import type { SessionMode } from '../timer/types';
 
 export function useWakeLock(mode: SessionMode) {
-  const wakeLockRef = useRef<WakeLockSentinel | null>(null);
-
   useEffect(() => {
+    if (mode !== 'running' || !canRequestWakeLock()) return;
+    let cancelled = false;
+    let pending = false;
+    let lock: WakeLockSentinel | null = null;
     const syncWakeLock = async () => {
-      if (!canRequestWakeLock()) {
-        return;
-      }
-
-      if (mode === 'running') {
-        try {
-          wakeLockRef.current = await navigator.wakeLock.request('screen');
-        } catch {
-          wakeLockRef.current = null;
+      if (cancelled || pending || document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+      pending = true;
+      try {
+        const acquired = await navigator.wakeLock.request('screen');
+        if (cancelled || document.visibilityState !== 'visible') {
+          await acquired.release().catch(() => undefined);
+        } else {
+          lock = acquired;
+          acquired.addEventListener('release', () => {
+            if (lock === acquired) lock = null;
+          }, { once: true });
         }
-        return;
-      }
-
-      if (wakeLockRef.current) {
-        await wakeLockRef.current.release().catch(() => undefined);
-        wakeLockRef.current = null;
+      } catch {
+        // Wake locks are best-effort (battery policy and permissions can deny them).
+      } finally {
+        pending = false;
       }
     };
 
     void syncWakeLock();
+    document.addEventListener('visibilitychange', syncWakeLock);
 
     return () => {
-      if (wakeLockRef.current) {
-        void wakeLockRef.current.release().catch(() => undefined);
-        wakeLockRef.current = null;
-      }
+      cancelled = true;
+      document.removeEventListener('visibilitychange', syncWakeLock);
+      if (lock) void lock.release().catch(() => undefined);
+      lock = null;
     };
   }, [mode]);
 }
