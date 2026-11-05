@@ -24,9 +24,11 @@ export const parseBodyMetricNumber = (value: string) => {
 };
 
 const parseBodyMetricDate = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const parsed = new Date(`${value}T12:00:00`);
-
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
+  if (Number.isNaN(parsed.getTime())) return null;
+  const [year, month, day] = value.split('-').map(Number);
+  return parsed.getFullYear() === year && parsed.getMonth() + 1 === month && parsed.getDate() === day ? parsed : null;
 };
 
 const getDateValue = (daysAgo = 0) => {
@@ -113,13 +115,23 @@ export const validateBodyMetricEntries = (value: unknown): BodyMetricEntry[] => 
   if (!Array.isArray(value)) throw new Error('Invalid body metric entries.');
   const dates = new Set<string>();
   for (const entry of value) {
-    if (!isRecord(entry) || typeof entry.id !== 'string' || !entry.id.trim() || typeof entry.date !== 'string' || !parseBodyMetricDate(entry.date) || typeof entry.weightKg !== 'string' || !Number.isFinite(parseBodyMetricNumber(entry.weightKg)) || parseBodyMetricNumber(entry.weightKg) <= 0 || typeof entry.bodyFatPercent !== 'string' || (entry.bodyFatPercent !== '' && (!Number.isFinite(parseBodyMetricNumber(entry.bodyFatPercent)) || parseBodyMetricNumber(entry.bodyFatPercent) < 0)) || (entry.heightCm !== undefined && typeof entry.heightCm !== 'string')) throw new Error('Invalid body metric entries.');
-    if (dates.has(entry.date)) throw new Error('Duplicate body metric dates.');
-    dates.add(entry.date);
+    if (!isRecord(entry) || typeof entry.id !== 'string' || !entry.id.trim()
+      || typeof entry.date !== 'string' || !parseBodyMetricDate(entry.date.trim())
+      || typeof entry.weightKg !== 'string' || typeof entry.bodyFatPercent !== 'string'
+      || (entry.heightCm !== undefined && typeof entry.heightCm !== 'string')) {
+      throw new Error('Invalid body metric entries.');
+    }
+    const weight = parseBodyMetricNumber(entry.weightKg);
+    const fat = parseBodyMetricNumber(entry.bodyFatPercent);
+    if (!Number.isFinite(weight) || weight <= 0
+      || (entry.bodyFatPercent.trim() !== '' && (!Number.isFinite(fat) || fat < 0 || fat > 100))) {
+      throw new Error('Invalid body metric entries.');
+    }
+    const date = entry.date.trim();
+    if (dates.has(date)) throw new Error('Duplicate body metric dates.');
+    dates.add(date);
   }
-  const sanitized = sanitizeBodyMetricEntries(value);
-  if (JSON.stringify(sanitized) !== JSON.stringify(value)) throw new Error('Invalid body metric entries.');
-  return sanitized;
+  return sanitizeBodyMetricEntries(value);
 };
 
 export const sortBodyMetricEntries = (entries: BodyMetricEntry[]) => sanitizeBodyMetricEntries(entries);
