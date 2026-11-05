@@ -93,7 +93,10 @@ const buildRangeLabel = (messages: Messages, range: BodyMetricsRange) => {
 };
 
 export function BodyScreen({ messages, locale }: BodyScreenProps) {
-  const { entries, height: bodyHeight, age: bodyAge, ready, error: bodyDataError, setEntries, setProfile } = useBodyData();
+  const { entries, height: bodyHeight, age: bodyAge, ready, error: bodyDataError, retry, setEntries, setProfile } = useBodyData();
+  const [writeError, setWriteError] = useState(false);
+  const [writePending, setWritePending] = useState(false);
+  const writePendingRef = useRef(false);
   const [draft, setDraft] = useState<BodyMetricDraft>(() => createBodyMetricDraft());
   const [profileDraft, setProfileDraft] = useState({ height: '', age: '' });
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
@@ -157,10 +160,12 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
   };
 
   const dismissMeasurementSheet = () => {
+    if (writePendingRef.current) return;
     setIsMeasurementSheetOpen(false);
   };
 
   const dismissProfileSheet = () => {
+    if (writePendingRef.current) return;
     setIsProfileSheetOpen(false);
   };
 
@@ -171,6 +176,7 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
   }, [anchorMonth, range]);
 
   const openProfileSheet = (trigger: HTMLButtonElement) => {
+    setWriteError(false);
     measurementTriggerRef.current = trigger;
     if (!profileDraftInitializedRef.current) {
       setProfileDraft({ height: selectedHeight, age: bodyAge.trim() });
@@ -187,15 +193,26 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
 
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await setProfile({ height: profileDraft.height.trim(), age: profileDraft.age.trim() });
-    profileDraftInitializedRef.current = false;
-    setIsProfileSheetOpen(false);
+    if (writePendingRef.current) return;
+    writePendingRef.current = true;
+    setWritePending(true);
+    setWriteError(false);
+    try {
+      await setProfile({ height: profileDraft.height.trim(), age: profileDraft.age.trim() });
+      profileDraftInitializedRef.current = false;
+      setIsProfileSheetOpen(false);
+    } catch {
+      setWriteError(true);
+    } finally {
+      writePendingRef.current = false;
+      setWritePending(false);
+    }
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!canSave) {
+    if (!canSave || writePendingRef.current) {
       return;
     }
 
@@ -206,15 +223,26 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
       bodyFatPercent: draft.bodyFatPercent.trim(),
     };
 
-    await setEntries((current) => {
-      const remaining = current.filter((entry) => entry.id !== editingEntryId && entry.date !== nextEntry.date);
-      return sortBodyMetricEntries([nextEntry, ...remaining]);
-    });
-    discardMeasurementDraft();
-    setChartPopulationKey((current) => current + 1);
+    writePendingRef.current = true;
+    setWritePending(true);
+    setWriteError(false);
+    try {
+      await setEntries((current) => {
+        const remaining = current.filter((entry) => entry.id !== editingEntryId && entry.date !== nextEntry.date);
+        return sortBodyMetricEntries([nextEntry, ...remaining]);
+      });
+      discardMeasurementDraft();
+      setChartPopulationKey((current) => current + 1);
+    } catch {
+      setWriteError(true);
+    } finally {
+      writePendingRef.current = false;
+      setWritePending(false);
+    }
   };
 
   const beginEdit = (entry: BodyMetricEntry, trigger: HTMLButtonElement) => {
+    setWriteError(false);
     measurementTriggerRef.current = trigger;
     setEditingEntryId(entry.id);
     setDraft({
@@ -226,10 +254,18 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
   };
 
   const removeEntry = async (entryId: string) => {
-    await setEntries((current) => sortBodyMetricEntries(current.filter((entry) => entry.id !== entryId)));
-
-    if (editingEntryId === entryId) {
-      resetDraft();
+    if (writePendingRef.current) return;
+    writePendingRef.current = true;
+    setWritePending(true);
+    setWriteError(false);
+    try {
+      await setEntries((current) => sortBodyMetricEntries(current.filter((entry) => entry.id !== entryId)));
+      if (editingEntryId === entryId) resetDraft();
+    } catch {
+      setWriteError(true);
+    } finally {
+      writePendingRef.current = false;
+      setWritePending(false);
     }
   };
 
@@ -280,7 +316,14 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
     setChartPopulationKey((current) => current + 1);
   };
 
-  if (!ready || bodyDataError) return null;
+  if (!ready || bodyDataError) return (
+    <section className="panel body-panel view-stage" aria-live="polite">
+      <div className="body-metrics-card body-data-status">
+        <p>{bodyDataError ? messages.bodyLoadError : messages.bodyLoading}</p>
+        {bodyDataError ? <button type="button" className="body-metrics-save-button" onClick={retry}>{messages.retryLabel}</button> : null}
+      </div>
+    </section>
+  );
 
   return (
     <section className="panel body-panel view-stage">
@@ -292,6 +335,7 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
       </div>
 
       <div className="body-metrics-stack">
+        {writeError && !isAnySheetOpen ? <p className="body-data-error" role="alert">{messages.bodyWriteError}</p> : null}
         <div className="body-metrics-top">
         <section className="body-metrics-card body-metrics-chart-card">
           <div className="body-metrics-card-head">
@@ -358,7 +402,9 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
             ref={measurementTriggerRef}
             type="button"
             className="body-metrics-add-button"
+            disabled={writePending}
             onClick={(event) => {
+              setWriteError(false);
               measurementTriggerRef.current = event.currentTarget;
               setIsMeasurementSheetOpen(true);
             }}
@@ -373,6 +419,7 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
         <button
           type="button"
           className="body-metrics-card body-metrics-current-card body-metrics-stats-card"
+          disabled={writePending}
           onClick={(event) => openProfileSheet(event.currentTarget)}
           aria-label={messages.bodyMetricsStatsLabel}
         >
@@ -438,14 +485,15 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
                         </div>
 
                         <div className="body-metrics-entry-actions">
-                          <button type="button" className="body-metrics-edit-button" onClick={(event) => beginEdit(entry, event.currentTarget)}>
+                          <button type="button" className="body-metrics-edit-button" disabled={writePending} onClick={(event) => beginEdit(entry, event.currentTarget)}>
                             <CogIcon />
                             <span>{messages.editLabel}</span>
                           </button>
                           <button
                             type="button"
                             className="body-metrics-remove-button"
-                            onClick={() => removeEntry(entry.id)}
+                            disabled={writePending}
+                            onClick={() => void removeEntry(entry.id)}
                           >
                             {messages.bodyMetricsRemoveLabel}
                           </button>
@@ -482,7 +530,7 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
                 <p className="body-metrics-kicker">{editingEntryId ? messages.bodyMetricsUpdateLabel : messages.bodyMetricsSaveLabel}</p>
                 <h2 id="body-metrics-sheet-title">{editingEntryId ? messages.bodyMetricsUpdateLabel : messages.bodyMetricsAddLabel}</h2>
               </div>
-              <button type="button" className="body-metrics-sheet-close" onClick={dismissMeasurementSheet} aria-label={messages.cancelLabel}>
+              <button type="button" className="body-metrics-sheet-close" onClick={dismissMeasurementSheet} disabled={writePending} aria-label={messages.cancelLabel}>
                 ×
               </button>
             </div>
@@ -491,6 +539,7 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
                 <span>{messages.bodyMetricsDateLabel}</span>
                 <input
                   type="date"
+                  disabled={writePending}
                   value={draft.date}
                   onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))}
                   required
@@ -502,6 +551,7 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
                 <span>{messages.weightLabel}</span>
                 <input
                   type="number"
+                  disabled={writePending}
                   inputMode="decimal"
                   min="0.1"
                   step="0.1"
@@ -516,6 +566,7 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
                 <span>{messages.bodyMetricsBodyFatLabel}</span>
                 <input
                   type="number"
+                  disabled={writePending}
                   inputMode="decimal"
                   min="0"
                   max="100"
@@ -526,11 +577,12 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
                 />
               </label>
 
+              {writeError ? <p className="body-data-error" role="alert">{messages.bodyWriteError}</p> : null}
               <div className="body-metrics-actions">
-                <button type="submit" className="body-metrics-save-button" disabled={!canSave}>
+                <button type="submit" className="body-metrics-save-button" disabled={!canSave || writePending}>
                   {primaryButtonLabel}
                 </button>
-                <button type="button" className="body-metrics-cancel-button" onClick={discardMeasurementDraft}>
+                <button type="button" className="body-metrics-cancel-button" disabled={writePending} onClick={discardMeasurementDraft}>
                   {messages.cancelLabel}
                 </button>
               </div>
@@ -545,7 +597,7 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
                 <p className="body-metrics-kicker">{messages.editLabel}</p>
                 <h2 id="body-metrics-profile-sheet-title">{messages.bodyMetricsStatsLabel}</h2>
               </div>
-              <button type="button" className="body-metrics-sheet-close" onClick={dismissProfileSheet} aria-label={messages.cancelLabel}>
+              <button type="button" className="body-metrics-sheet-close" onClick={dismissProfileSheet} disabled={writePending} aria-label={messages.cancelLabel}>
                 ×
               </button>
             </div>
@@ -554,6 +606,7 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
                 <span>{messages.bodyMetricsHeightLabel}</span>
                 <input
                   type="number"
+                  disabled={writePending}
                   inputMode="decimal"
                   min="1"
                   step="0.1"
@@ -567,6 +620,7 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
                 <span>{messages.bodyMetricsAgeLabel}</span>
                 <input
                   type="number"
+                  disabled={writePending}
                   inputMode="numeric"
                   min="1"
                   max="120"
@@ -577,11 +631,12 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
                 />
               </label>
 
+              {writeError ? <p className="body-data-error" role="alert">{messages.bodyWriteError}</p> : null}
               <div className="body-metrics-actions">
-                <button type="submit" className="body-metrics-save-button">
+                <button type="submit" className="body-metrics-save-button" disabled={writePending}>
                   {messages.bodyMetricsSaveLabel}
                 </button>
-                <button type="button" className="body-metrics-cancel-button" onClick={discardProfileDraft}>
+                <button type="button" className="body-metrics-cancel-button" disabled={writePending} onClick={discardProfileDraft}>
                   {messages.cancelLabel}
                 </button>
               </div>

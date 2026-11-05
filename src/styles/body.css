@@ -775,3 +775,23 @@
   min-height: 2.75rem;
 }
 
+.body-data-status {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.body-data-status p,
+.body-data-error {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.body-data-status button {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.body-data-error {
+  color: #fecaca;
+  font-size: 0.875rem;
+}

@@ -26,6 +26,10 @@ export type Messages = {
   settingsTitle: string;
   settingsSubtitle: string;
   storageWarning: string;
+  bodyLoading: string;
+  bodyLoadError: string;
+  bodyWriteError: string;
+  retryLabel: string;
   backLabel: string;
   editLabel: string;
   doneLabel: string;
@@ -234,6 +238,10 @@ export const MESSAGES: Record<Locale, Messages> = {
     settingsTitle: 'Settings',
     settingsSubtitle: 'Language, sound, and app data tools.',
     storageWarning: 'Saved data is unavailable. Changes may not be saved.',
+    bodyLoading: 'Loading body data…',
+    bodyLoadError: 'Body data could not be loaded. Please try again.',
+    bodyWriteError: 'Could not save your changes. Please try again.',
+    retryLabel: 'Try again',
     backLabel: 'Back',
     editLabel: 'Edit',
     doneLabel: 'Done',
@@ -410,6 +418,10 @@ export const MESSAGES: Record<Locale, Messages> = {
     settingsTitle: 'Подешавања',
     settingsSubtitle: 'Језик, звук и алати за податке апликације.',
     storageWarning: 'Сачувани подаци нису доступни. Измене можда неће бити сачуване.',
+    bodyLoading: 'Учитавање података о телу…',
+    bodyLoadError: 'Подаци о телу нису учитани. Покушајте поново.',
+    bodyWriteError: 'Измене нису сачуване. Покушајте поново.',
+    retryLabel: 'Покушај поново',
     backLabel: 'Назад',
     editLabel: 'Уреди',
     doneLabel: 'Готово',
