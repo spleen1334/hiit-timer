@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createDemoBodyMetricEntries, type BodyMetricEntry } from '../body/bodyMetrics';
+import type { BodyMetricEntry } from '../body/bodyMetrics';
 import { loadBodyData, validateBodyAge, writeBodyData, type BodyDataSnapshot, type BodyProfile } from '../data/bodyData';
 
 export function useBodyData() {
@@ -11,7 +11,7 @@ export function useBodyData() {
 
   useEffect(() => {
     loadBodyData().then((data) => {
-      const next = data ?? { entries: createDemoBodyMetricEntries(), height: '', age: '' };
+      const next = data ?? { entries: [], height: '', age: '' };
       latest.current = next;
       setSnapshot(next);
       setReady(true);

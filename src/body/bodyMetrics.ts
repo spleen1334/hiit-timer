@@ -50,21 +50,6 @@ export const createBodyMetricDraft = (date = getTodayDateValue()): BodyMetricDra
   bodyFatPercent: '',
 });
 
-const DEMO_WEIGHTS = ['76.0', '76.2', '76.5', '76.8', '77.1', '77.4', '77.8', '78.1', '78.5', '78.9'];
-const DEMO_BODY_FAT = ['19.2', '19.0', '18.8', '18.7', '18.6', '18.5', '18.4', '18.2', '18.1', '18.0'];
-
-export const createDemoBodyMetricEntries = (): BodyMetricEntry[] =>
-  DEMO_WEIGHTS.map((weightKg, index) => {
-    const daysAgo = DEMO_WEIGHTS.length - 1 - index;
-
-    return {
-      id: `body-metric-demo-${index}`,
-      date: getDateValue(daysAgo),
-      weightKg,
-      bodyFatPercent: DEMO_BODY_FAT[index],
-    };
-  }).reverse();
-
 export const sanitizeBodyMetricEntries = (value: unknown): BodyMetricEntry[] => {
   if (!Array.isArray(value)) {
     return [];
