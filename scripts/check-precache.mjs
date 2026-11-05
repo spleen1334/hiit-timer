@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
+const context = { self: {} };
+vm.runInNewContext(readFileSync('dist/precache-manifest.js', 'utf8'), context);
+const compiled = readdirSync('dist/assets');
+assert.ok(compiled.some((name) => name.endsWith('.js')));
+assert.ok(compiled.some((name) => name.endsWith('.css')));
+for (const name of compiled) assert.ok(context.self.__PRECACHE_ASSETS.includes(`assets/${name}`));
+const base = process.argv[2] ?? '/';
+assert.ok(readFileSync('dist/index.html', 'utf8').includes(`src="${base}assets/`));
+console.log(`Precache verified for ${base}: ${compiled.length} compiled assets`);

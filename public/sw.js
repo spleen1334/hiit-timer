@@ -1,5 +1,7 @@
 const BASE_PATH = self.location.pathname.replace(/sw\.js$/, '');
-const CACHE_NAME = `pulse-trainer-v3:${BASE_PATH}`;
+importScripts(`${BASE_PATH}precache-manifest.js`);
+const CACHE_PREFIX = `pulse-trainer:${BASE_PATH}:`;
+const CACHE_NAME = `${CACHE_PREFIX}${self.__PRECACHE_VERSION}`;
 const APP_SHELL = [
   BASE_PATH,
   `${BASE_PATH}index.html`,
@@ -8,6 +10,7 @@ const APP_SHELL = [
   `${BASE_PATH}apple-touch-icon.png`,
   `${BASE_PATH}pwa-192.png`,
   `${BASE_PATH}pwa-512.png`,
+  ...self.__PRECACHE_ASSETS.map((asset) => `${BASE_PATH}${asset}`),
 ];
 
 self.addEventListener('install', (event) => {
@@ -18,7 +21,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
+      Promise.all(keys.filter((key) => key !== CACHE_NAME && (
+        key.startsWith(CACHE_PREFIX) || /^pulse-trainer-v\d+:/.test(key) && key.replace(/^pulse-trainer-v\d+:/, '') === BASE_PATH
+      )).map((key) => caches.delete(key))),
     ),
   );
   self.clients.claim();
@@ -31,33 +36,34 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const requestUrl = new URL(request.url);
+  if (requestUrl.origin !== self.location.origin || !requestUrl.pathname.startsWith(BASE_PATH)) return;
+
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match(`${BASE_PATH}index.html`)),
+      fetch(request).catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(`${BASE_PATH}index.html`))),
     );
     return;
   }
-
-  const requestUrl = new URL(request.url);
 
   // Never cache Vite's development modules or its hot-reload runtime.
   if (/^\/(?:@vite\/|@react-refresh|@id\/|@fs\/|src\/|node_modules\/)/.test(requestUrl.pathname)) {
     return;
   }
 
-  if (requestUrl.origin !== self.location.origin) {
-    return;
-  }
+  if (!APP_SHELL.includes(requestUrl.pathname) || requestUrl.search) return;
 
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.open(CACHE_NAME).then((cache) => cache.match(request)).then((cached) => {
       if (cached) {
         return cached;
       }
 
       return fetch(request).then((response) => {
-        const responseClone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone));
+        if (response.ok && response.type === 'basic') {
+          const responseClone = response.clone();
+          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone)));
+        }
         return response;
       });
     }),
