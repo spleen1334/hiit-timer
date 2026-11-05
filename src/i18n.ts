@@ -25,6 +25,7 @@ export type Messages = {
   settingsLabel: string;
   settingsTitle: string;
   settingsSubtitle: string;
+  storageWarning: string;
   backLabel: string;
   editLabel: string;
   doneLabel: string;
@@ -232,6 +233,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     settingsLabel: 'Settings',
     settingsTitle: 'Settings',
     settingsSubtitle: 'Language, sound, and app data tools.',
+    storageWarning: 'Saved data is unavailable. Changes may not be saved.',
     backLabel: 'Back',
     editLabel: 'Edit',
     doneLabel: 'Done',
@@ -407,6 +409,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     settingsLabel: 'Подешавања',
     settingsTitle: 'Подешавања',
     settingsSubtitle: 'Језик, звук и алати за податке апликације.',
+    storageWarning: 'Сачувани подаци нису доступни. Измене можда неће бити сачуване.',
     backLabel: 'Назад',
     editLabel: 'Уреди',
     doneLabel: 'Готово',

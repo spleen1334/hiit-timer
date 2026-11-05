@@ -26,12 +26,12 @@ import { getSessionTotals, sanitizeSettings } from './timer/math';
 import type { Phase, TimerSettings, TimerToolMode } from './timer/types';
 
 function App() {
-  const [settings, setSettings] = usePersistedState<TimerSettings>(persistedState.timerSettings);
-  const [timerTool, setTimerTool] = usePersistedState<TimerToolMode>(persistedState.timerTool);
-  const [locale, setLocale] = usePersistedState<Locale>(persistedState.locale);
-  const [statsOpen, setStatsOpen] = usePersistedState(persistedState.statsPanelOpen);
-  const [appView, setAppView] = usePersistedState<AppViewMode>(persistedState.appView);
-  const [trainingProgram, setTrainingProgram] = usePersistedState<TrainingProgram>(persistedState.trainingProgram);
+  const [settings, setSettings, settingsError] = usePersistedState<TimerSettings>(persistedState.timerSettings);
+  const [timerTool, setTimerTool, timerToolError] = usePersistedState<TimerToolMode>(persistedState.timerTool);
+  const [locale, setLocale, localeError] = usePersistedState<Locale>(persistedState.locale);
+  const [statsOpen, setStatsOpen, statsError] = usePersistedState(persistedState.statsPanelOpen);
+  const [appView, setAppView, appViewError] = usePersistedState<AppViewMode>(persistedState.appView);
+  const [trainingProgram, setTrainingProgram, trainingProgramError] = usePersistedState<TrainingProgram>(persistedState.trainingProgram);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsReturnView, setSettingsReturnView] = useState<AppViewMode>('timer');
   const [isLocaleDialogOpen, setIsLocaleDialogOpen] = useState(false);
@@ -180,6 +180,9 @@ function App() {
         ) : null}
         <div className="ambient ambient-one" />
         <div className="ambient ambient-two" />
+        {settingsError || timerToolError || localeError || statsError || appViewError || trainingProgramError ? (
+          <p className="storage-warning" role="status">{messages.storageWarning}</p>
+        ) : null}
         {appView === 'timer' && isWarning ? <div className={`warning-overlay warning-overlay-${phase}`} aria-hidden="true" /> : null}
 
         {showModeTabs || showGlobalSettingsButton ? (

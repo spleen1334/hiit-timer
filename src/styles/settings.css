@@ -440,3 +440,14 @@
     animation: none;
   }
 }
+.storage-warning {
+  position: relative;
+  margin: 0 0 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #b67c2b;
+  border-radius: 0.75rem;
+  background: #fff1d7;
+  color: #583605;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
