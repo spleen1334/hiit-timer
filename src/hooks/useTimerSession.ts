@@ -66,6 +66,7 @@ export function useTimerSession({ settings, feedback }: UseTimerSessionOptions) 
   const finishSession = useCallback(() => {
     deadlineRef.current = null;
     phaseRef.current = 'complete';
+    remainingMsRef.current = 0;
     wholeSecondsRef.current = 0;
     setMode('complete');
     setPhase('complete');
@@ -74,35 +75,37 @@ export function useTimerSession({ settings, feedback }: UseTimerSessionOptions) 
     feedbackRef.current.notifyTransition('complete');
   }, []);
 
+  const reconcileElapsed = useCallback(() => {
+    if (deadlineRef.current === null) return null;
+    const result = catchUpTimer(phaseRef.current, roundRef.current, deadlineRef.current, Date.now(), settingsRef.current);
+    if (result.phase === 'complete') {
+      finishSession();
+      return result;
+    }
+    if (result.transitioned) {
+      phaseRef.current = result.phase;
+      roundRef.current = result.round;
+      deadlineRef.current = result.deadline;
+      setPhase(result.phase);
+      setRound(result.round);
+      setPhaseDuration(result.duration);
+      feedbackRef.current.notifyTransition(result.phase);
+    }
+    remainingMsRef.current = result.remaining;
+    setRemainingMs(result.remaining);
+    return result;
+  }, [finishSession]);
+
   useEffect(() => {
     if (mode !== 'running') {
       return;
     }
 
     const tick = () => {
-      if (!deadlineRef.current) {
-        return;
-      }
+      const result = reconcileElapsed();
+      if (!result || result.phase === 'complete') return;
 
-      const result = catchUpTimer(phaseRef.current, roundRef.current, deadlineRef.current, Date.now(), settingsRef.current);
-      if (result.phase === 'complete') {
-        finishSession();
-        return;
-      }
-      if (result.transitioned) {
-        phaseRef.current = result.phase;
-        roundRef.current = result.round;
-        deadlineRef.current = result.deadline;
-        setPhase(result.phase);
-        setRound(result.round);
-        setPhaseDuration(result.duration);
-        feedbackRef.current.notifyTransition(result.phase);
-      }
-      const nextRemaining = result.remaining;
-      remainingMsRef.current = nextRemaining;
-      setRemainingMs(nextRemaining);
-
-      const nextWholeSeconds = Math.ceil(nextRemaining / 1000);
+      const nextWholeSeconds = Math.ceil(result.remaining / 1000);
       const lastWholeSeconds = wholeSecondsRef.current;
 
       if (
@@ -125,7 +128,7 @@ export function useTimerSession({ settings, feedback }: UseTimerSessionOptions) 
     return () => {
       window.clearInterval(interval);
     };
-  }, [finishSession, mode]);
+  }, [reconcileElapsed, mode]);
 
   const startSession = useCallback(async () => {
     await feedbackRef.current.ensureAudioContext();
@@ -143,23 +146,25 @@ export function useTimerSession({ settings, feedback }: UseTimerSessionOptions) 
   }, [applyPhaseState]);
 
   const pauseSession = useCallback(() => {
-    if (mode !== 'running' || !deadlineRef.current) {
+    if (mode !== 'running' || deadlineRef.current === null) {
       return;
     }
 
-    const nextRemaining = Math.max(0, deadlineRef.current - Date.now());
+    // A pause event can arrive before a throttled interval: reconcile first.
+    const result = reconcileElapsed();
+    if (!result || result.phase === 'complete') return;
     deadlineRef.current = null;
-    remainingMsRef.current = nextRemaining;
-    setRemainingMs(nextRemaining);
+    wholeSecondsRef.current = Math.ceil(result.remaining / 1000);
     setMode('paused');
-  }, [mode]);
+  }, [mode, reconcileElapsed]);
 
   const resumeSession = useCallback(async () => {
+    if (mode !== 'paused') return;
     await feedbackRef.current.ensureAudioContext();
     deadlineRef.current = Date.now() + remainingMsRef.current;
     wholeSecondsRef.current = Math.ceil(remainingMsRef.current / 1000);
     setMode('running');
-  }, []);
+  }, [mode]);
 
   const resetSession = useCallback(() => {
     const currentSettings = settingsRef.current;
