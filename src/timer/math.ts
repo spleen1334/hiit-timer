@@ -15,12 +15,15 @@ export const readStoredBoolean = (stored: string, fallback: boolean) => {
   return fallback;
 };
 
+const sanitizeInteger = (value: unknown, fallback: number, min: number, max: number) =>
+  typeof value === 'number' && Number.isFinite(value) ? clamp(Math.round(value), min, max) : fallback;
+
 export const sanitizeSettings = (settings: Partial<TimerSettings> | TimerSettings): TimerSettings => ({
-  activeSeconds: clamp(Number(settings.activeSeconds ?? DEFAULT_SETTINGS.activeSeconds), 1, 120),
-  restSeconds: clamp(Number(settings.restSeconds ?? DEFAULT_SETTINGS.restSeconds), 1, 120),
-  rounds: clamp(Number(settings.rounds ?? DEFAULT_SETTINGS.rounds), 1, 20),
-  initialDelay: clamp(Number(settings.initialDelay ?? DEFAULT_SETTINGS.initialDelay), 0, 60),
-  soundEnabled: Boolean(settings.soundEnabled ?? DEFAULT_SETTINGS.soundEnabled),
+  activeSeconds: sanitizeInteger(settings.activeSeconds, DEFAULT_SETTINGS.activeSeconds, 1, 120),
+  restSeconds: sanitizeInteger(settings.restSeconds, DEFAULT_SETTINGS.restSeconds, 1, 120),
+  rounds: sanitizeInteger(settings.rounds, DEFAULT_SETTINGS.rounds, 1, 20),
+  initialDelay: sanitizeInteger(settings.initialDelay, DEFAULT_SETTINGS.initialDelay, 0, 60),
+  soundEnabled: typeof settings.soundEnabled === 'boolean' ? settings.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
 });
 
 export const getSessionTotals = (settings: TimerSettings): SessionTotals => {
