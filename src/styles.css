@@ -5,6 +5,7 @@
 @import "./styles/setup.css";
 @import "./styles/settings.css";
 @import "./styles/plan.css";
+@import "./styles/body.css";
 @import "./styles/dialogs.css";
 @import "./styles/run.css";
 @import "./styles/success.css";

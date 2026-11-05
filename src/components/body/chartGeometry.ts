@@ -1,0 +1,108 @@
+export type ChartEntry = {
+  id: string;
+  date: Date;
+  weight: number | null;
+  bodyFat: number | null;
+};
+
+export type ChartPoint = { x: number; y: number };
+
+export type ChartDot = {
+  id: string;
+  entryId: string;
+  kind: 'weight' | 'bodyFat';
+  left: number;
+  top: number;
+  label: string;
+};
+
+const CHART_POINT_LIMIT = 120;
+export const CHART_WIDTH = 320;
+export const CHART_HEIGHT = 220;
+export const CHART_PADDING_X = 18;
+export const CHART_PADDING_Y = 16;
+
+export const getSeriesBounds = (values: number[]) => {
+  if (values.length === 0) {
+    return { min: 0, max: 1 };
+  }
+
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+
+  if (min === max) {
+    return { min: min - 1, max: max + 1 };
+  }
+
+  return { min, max };
+};
+
+export const scalePoint = (index: number, total: number, value: number, min: number, max: number): ChartPoint => {
+  const innerWidth = CHART_WIDTH - CHART_PADDING_X * 2;
+  const innerHeight = CHART_HEIGHT - CHART_PADDING_Y * 2;
+  const normalizedX = total <= 1 ? 0.5 : index / (total - 1);
+  const normalizedY = (value - min) / (max - min || 1);
+
+  return {
+    x: CHART_PADDING_X + innerWidth * normalizedX,
+    y: CHART_HEIGHT - CHART_PADDING_Y - innerHeight * normalizedY,
+  };
+};
+
+export const buildSeriesSegments = <T,>(
+  entries: T[],
+  getValue: (entry: T) => number | null,
+  min: number,
+  max: number,
+) => {
+  const segments: ChartPoint[][] = [];
+  let currentSegment: ChartPoint[] = [];
+
+  entries.forEach((entry, index) => {
+    const value = getValue(entry);
+
+    if (value == null || !Number.isFinite(value)) {
+      if (currentSegment.length > 0) {
+        segments.push(currentSegment);
+        currentSegment = [];
+      }
+
+      return;
+    }
+
+    currentSegment.push(scalePoint(index, entries.length, value, min, max));
+  });
+
+  if (currentSegment.length > 0) {
+    segments.push(currentSegment);
+  }
+
+  return segments;
+};
+
+export const buildPathData = (points: ChartPoint[]) =>
+  points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
+
+export const getPointX = (index: number, total: number) => {
+  const innerWidth = CHART_WIDTH - CHART_PADDING_X * 2;
+  const normalizedX = total <= 1 ? 0.5 : index / (total - 1);
+
+  return CHART_PADDING_X + innerWidth * normalizedX;
+};
+
+export const sampleChartEntries = (entries: ChartEntry[]) => {
+  if (entries.length <= CHART_POINT_LIMIT) {
+    return entries;
+  }
+
+  const indexes = new Set<number>();
+
+  for (let index = 0; index < CHART_POINT_LIMIT; index += 1) {
+    indexes.add(Math.round((index * (entries.length - 1)) / (CHART_POINT_LIMIT - 1)));
+  }
+
+  return Array.from(indexes)
+    .sort((left, right) => left - right)
+    .map((index) => entries[index]);
+};
+
