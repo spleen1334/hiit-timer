@@ -30,6 +30,14 @@ export type Messages = {
   bodyLoadError: string;
   bodyWriteError: string;
   retryLabel: string;
+  importConfirmTitle: string;
+  importConfirmAction: string;
+  importPlanSummary: string;
+  importBodySummary: string;
+  importReplaced: string;
+  importRemoved: string;
+  importPartialFailure: string;
+  importKeyLabels: Record<string, string>;
   backLabel: string;
   editLabel: string;
   doneLabel: string;
@@ -242,6 +250,14 @@ export const MESSAGES: Record<Locale, Messages> = {
     bodyLoadError: 'Body data could not be loaded. Please try again.',
     bodyWriteError: 'Could not save your changes. Please try again.',
     retryLabel: 'Try again',
+    importConfirmTitle: 'Replace saved data?',
+    importConfirmAction: 'Replace data',
+    importPlanSummary: 'This import replaces the saved items listed below and removes any listed as missing from the file. Body data is not affected.',
+    importBodySummary: 'This import replaces all body measurements, height and age. Plan and timer data are not affected.',
+    importReplaced: 'From the file',
+    importRemoved: 'Missing from the file; will be removed',
+    importPartialFailure: 'Import failed and some saved data may have changed. Check your data before continuing.',
+    importKeyLabels: { 'pulse-hiit-settings': 'Timer settings', 'pulse-trainer-timer-tool': 'Timer tool', 'pulse-hiit-locale': 'Language', 'pulse-hiit-stats-panel-open': 'Timer session panel', 'pulse-trainer-app-view': 'Current app view', 'pulse-trainer-program': 'Training plan', 'pulse-trainer-plan-section-visibility': 'Plan section visibility', 'pulse-trainer-google-drive-folder-id': 'Google Drive folder' },
     backLabel: 'Back',
     editLabel: 'Edit',
     doneLabel: 'Done',
@@ -422,6 +438,14 @@ export const MESSAGES: Record<Locale, Messages> = {
     bodyLoadError: 'Подаци о телу нису учитани. Покушајте поново.',
     bodyWriteError: 'Измене нису сачуване. Покушајте поново.',
     retryLabel: 'Покушај поново',
+    importConfirmTitle: 'Заменити сачуване податке?',
+    importConfirmAction: 'Замени податке',
+    importPlanSummary: 'Увоз замењује наведене сачуване ставке и уклања оне које недостају у датотеци. Подаци о телу се не мењају.',
+    importBodySummary: 'Увоз замењује сва мерења тела, висину и године. Подаци плана и тајмера се не мењају.',
+    importReplaced: 'Из датотеке',
+    importRemoved: 'Недостаје у датотеци; биће уклоњено',
+    importPartialFailure: 'Увоз није успео и неки сачувани подаци су можда промењени. Проверите податке пре наставка.',
+    importKeyLabels: { 'pulse-hiit-settings': 'Подешавања тајмера', 'pulse-trainer-timer-tool': 'Алат тајмера', 'pulse-hiit-locale': 'Језик', 'pulse-hiit-stats-panel-open': 'Панел сесије тајмера', 'pulse-trainer-app-view': 'Тренутни приказ', 'pulse-trainer-program': 'План тренинга', 'pulse-trainer-plan-section-visibility': 'Видљивост одељака плана', 'pulse-trainer-google-drive-folder-id': 'Google Drive фасцикла' },
     backLabel: 'Назад',
     editLabel: 'Уреди',
     doneLabel: 'Готово',

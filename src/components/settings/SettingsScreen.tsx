@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { version } from '../../../package.json';
-import { downloadBodyCsvExport, importBodyCsv } from '../../data/bodyCsv';
-import { downloadPlanTimerDataExport, importPlanTimerData } from '../../data/planTimerData';
+import { downloadBodyCsvExport, prepareBodyCsvImport, commitBodyCsvImport } from '../../data/bodyCsv';
+import { downloadPlanTimerDataExport, preparePlanTimerImport, commitPlanTimerImport } from '../../data/planTimerData';
 import { exportAppDataToGoogleDrive, isGoogleDriveConfigured, preloadGoogleDriveAuth } from '../../integrations/googleDrive';
 import type { Messages } from '../../i18n';
 import { WORKOUT_AI_TEMPLATE } from '../../plan/workoutTemplate';
 import { BackIcon, CogIcon } from '../shared/icons';
+import { ImportConfirmDialog, type PendingImport } from './ImportConfirmDialog';
 
 const MAX_IMPORT_FILE_SIZE_BYTES = 1_000_000;
 
@@ -37,6 +38,12 @@ export function SettingsScreen({
   const planTimerFileInputRef = useRef<HTMLInputElement>(null);
   const bodyFileInputRef = useRef<HTMLInputElement>(null);
   const workoutTemplateFallbackRef = useRef<HTMLTextAreaElement>(null);
+  const planImportButtonRef = useRef<HTMLButtonElement>(null);
+  const bodyImportButtonRef = useRef<HTMLButtonElement>(null);
+  const importBusyRef = useRef(false);
+  const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
+  const [partialImportFailure, setPartialImportFailure] = useState<'plan' | 'body' | null>(null);
   const [planTimerStatus, setPlanTimerStatus] = useState<'idle' | 'busy' | 'exported' | 'imported' | 'error'>('idle');
   const [bodyStatus, setBodyStatus] = useState<'idle' | 'busy' | 'exported' | 'imported' | 'error'>('idle');
   const [driveStatus, setDriveStatus] = useState<'idle' | 'exporting' | 'success' | 'error'>('idle');
@@ -105,11 +112,13 @@ export function SettingsScreen({
   };
 
   const handlePlanTimerImportClick = () => {
+    setPartialImportFailure(null);
     setPlanTimerStatus('idle');
     planTimerFileInputRef.current?.click();
   };
 
   const handleBodyImportClick = () => {
+    setPartialImportFailure(null);
     setBodyStatus('idle');
     bodyFileInputRef.current?.click();
   };
@@ -125,9 +134,9 @@ export function SettingsScreen({
         throw new Error('Plan and timer import file is too large.');
       }
 
-      await importPlanTimerData(await file.text());
-      setPlanTimerStatus('imported');
-      window.setTimeout(() => window.location.reload(), 250);
+      const data = preparePlanTimerImport(await file.text());
+      setPendingImport({ kind: 'plan', data });
+      setPlanTimerStatus('idle');
     } catch {
       setPlanTimerStatus('error');
     } finally {
@@ -148,15 +157,49 @@ export function SettingsScreen({
         throw new Error('Body import file is too large.');
       }
 
-      await importBodyCsv(await file.text());
-      setBodyStatus('imported');
-      window.setTimeout(() => window.location.reload(), 250);
+      const data = prepareBodyCsvImport(await file.text());
+      setPendingImport({ kind: 'body', data });
+      setBodyStatus('idle');
     } catch {
       setBodyStatus('error');
     } finally {
       if (bodyFileInputRef.current) {
         bodyFileInputRef.current.value = '';
       }
+    }
+  };
+
+  const cancelImport = () => {
+    if (importBusyRef.current || !pendingImport) return;
+    const trigger = pendingImport.kind === 'plan' ? planImportButtonRef : bodyImportButtonRef;
+    setPendingImport(null);
+    window.requestAnimationFrame(() => trigger.current?.focus());
+  };
+
+  const confirmImport = async () => {
+    if (importBusyRef.current || !pendingImport) return;
+    importBusyRef.current = true;
+    setImportBusy(true);
+    try {
+      if (pendingImport.kind === 'plan') {
+        await commitPlanTimerImport(pendingImport.data);
+        setPlanTimerStatus('imported');
+      } else {
+        await commitBodyCsvImport(pendingImport.data);
+        setBodyStatus('imported');
+      }
+      window.location.reload();
+    } catch (error) {
+      const rollbackFailed = typeof error === 'object' && error !== null && 'rollbackErrors' in error;
+      setPartialImportFailure(rollbackFailed ? pendingImport.kind : null);
+      if (pendingImport.kind === 'plan') setPlanTimerStatus('error');
+      else setBodyStatus('error');
+      const trigger = pendingImport.kind === 'plan' ? planImportButtonRef : bodyImportButtonRef;
+      setPendingImport(null);
+      window.requestAnimationFrame(() => trigger.current?.focus());
+    } finally {
+      importBusyRef.current = false;
+      setImportBusy(false);
     }
   };
 
@@ -261,7 +304,7 @@ export function SettingsScreen({
             <button type="button" className="settings-button settings-button-primary" onClick={() => void handlePlanTimerExport()} disabled={planTimerStatus === 'busy'}>
               {messages.exportPlanTimerDataLabel}
             </button>
-            <button type="button" className="settings-button settings-button-secondary" onClick={handlePlanTimerImportClick} disabled={planTimerStatus === 'busy'}>
+            <button ref={planImportButtonRef} type="button" className="settings-button settings-button-secondary" onClick={handlePlanTimerImportClick} disabled={planTimerStatus === 'busy'}>
               {messages.importPlanTimerDataLabel}
             </button>
           </div>
@@ -275,6 +318,7 @@ export function SettingsScreen({
           {planTimerStatus === 'exported' ? <p className="settings-success">{messages.planTimerDataExportSuccess}</p> : null}
           {planTimerStatus === 'imported' ? <p className="settings-success">{messages.planTimerDataSuccess}</p> : null}
           {planTimerStatus === 'error' ? <p className="settings-error">{messages.planTimerDataError}</p> : null}
+          {planTimerStatus === 'error' && partialImportFailure === 'plan' ? <p className="settings-error" role="alert">{messages.importPartialFailure}</p> : null}
         </section>
 
         <section className="settings-card settings-card-body-data">
@@ -284,7 +328,7 @@ export function SettingsScreen({
             <button type="button" className="settings-button settings-button-primary" onClick={() => void handleBodyExport()} disabled={bodyStatus === 'busy'}>
               {messages.exportBodyDataLabel}
             </button>
-            <button type="button" className="settings-button settings-button-secondary" onClick={handleBodyImportClick} disabled={bodyStatus === 'busy'}>
+            <button ref={bodyImportButtonRef} type="button" className="settings-button settings-button-secondary" onClick={handleBodyImportClick} disabled={bodyStatus === 'busy'}>
               {messages.importBodyDataLabel}
             </button>
           </div>
@@ -298,6 +342,7 @@ export function SettingsScreen({
           {bodyStatus === 'exported' ? <p className="settings-success">{messages.bodyDataExportSuccess}</p> : null}
           {bodyStatus === 'imported' ? <p className="settings-success">{messages.bodyDataSuccess}</p> : null}
           {bodyStatus === 'error' ? <p className="settings-error">{messages.bodyDataError}</p> : null}
+          {bodyStatus === 'error' && partialImportFailure === 'body' ? <p className="settings-error" role="alert">{messages.importPartialFailure}</p> : null}
         </section>
 
         <section className="settings-card settings-card-drive">
@@ -333,6 +378,7 @@ export function SettingsScreen({
         </section>
         <p className="settings-card-hint">Version {version}</p>
       </div>
+      {pendingImport ? <ImportConfirmDialog pending={pendingImport} messages={messages} busy={importBusy} onCancel={cancelImport} onConfirm={() => void confirmImport()} /> : null}
     </section>
   );
 }
