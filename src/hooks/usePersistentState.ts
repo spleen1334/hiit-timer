@@ -16,6 +16,7 @@ export function usePersistentState<T>(
 ) {
   const { parse, serialize = defaultSerialize } = options;
   const initialError = useRef<Error | null>(null);
+  const unreadFallback = useRef<{ key: string; value: T } | null>(null);
   const [value, setValue] = useState<T>(() => {
     try {
       const stored = readLocalStorageItem(key);
@@ -23,17 +24,22 @@ export function usePersistentState<T>(
       return parse(stored);
     } catch (error) {
       initialError.current = error instanceof Error ? error : new Error('Unable to read saved data.');
-      return getFallback();
+      const fallback = getFallback();
+      unreadFallback.current = { key, value: fallback };
+      return fallback;
     }
   });
   const [persistenceError, setPersistenceError] = useState<Error | null>(initialError.current);
 
   useEffect(() => {
+    // Never overwrite unread data with defaults, including StrictMode effect replays.
+    const unread = unreadFallback.current;
+    if (unread && unread.key === key && Object.is(unread.value, value)) return;
+    unreadFallback.current = null;
     try {
       writeLocalStorageItem(key, serialize(value));
     } catch (error) {
       setPersistenceError((previous) => previous ?? (error instanceof Error ? error : new Error('Unable to save data.')));
-
     }
   }, [key, serialize, value]);
 

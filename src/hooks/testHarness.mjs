@@ -3,14 +3,18 @@ import { registerHooks } from 'node:module';
 // Minimal lifecycle harness: effects run explicitly; state setters retain values.
 export const state = [];
 export const effects = [];
-export function reset() { state.length = 0; effects.length = 0; }
+const refs = [];
+let stateCursor = 0;
+let refCursor = 0;
+export function reset() { state.length = 0; effects.length = 0; refs.length = 0; stateCursor = 0; refCursor = 0; }
+export function render(hook) { stateCursor = 0; refCursor = 0; effects.length = 0; return hook(); }
 globalThis.__hookHarness = {
   useState(initial) {
-    const index = state.length;
-    state.push(typeof initial === 'function' ? initial() : initial);
+    const index = stateCursor++;
+    if (index >= state.length) state.push(typeof initial === 'function' ? initial() : initial);
     return [state[index], (value) => { state[index] = typeof value === 'function' ? value(state[index]) : value; }];
   },
-  useRef: (current) => ({ current }),
+  useRef: (current) => refs[refCursor++] ??= { current },
   useEffect: (effect) => { effects.push(effect); },
 };
 registerHooks({

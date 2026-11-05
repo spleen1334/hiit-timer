@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { effects, state, reset } from './testHarness.mjs';
+import { effects, state, reset, render } from './testHarness.mjs';
 const { usePersistentState } = await import('./usePersistentState.ts');
 test('throwing storage getter falls back and exposes a warning', () => {
   reset();
@@ -38,4 +38,35 @@ test('write failures expose a stable warning without replacing the value', () =>
   assert.match(error.message, /Write denied/);
   assert.equal(state[1], error);
   assert.equal(state[0], 7);
+});
+test('failed initial read never persists fallback; later edits may persist', () => {
+  reset();
+  let stored = '"valuable saved content"';
+  const writes = [];
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem() { throw new Error('Read denied'); },
+    setItem(_key, value) { writes.push(value); stored = value; },
+  } });
+  const hook = () => usePersistentState('key', () => 'default', { parse: JSON.parse });
+  let [value, setValue, warning] = render(hook);
+  assert.equal(value, 'default');
+  assert.match(warning.message, /Read denied/);
+  effects[0]();
+  effects[0](); // StrictMode may replay mount effects.
+  assert.deepEqual(writes, []);
+  assert.equal(stored, '"valuable saved content"');
+  setValue('intentional edit');
+  [value, , warning] = render(hook);
+  effects[0]();
+  assert.deepEqual(writes, ['"intentional edit"']);
+  assert.equal(value, 'intentional edit');
+  assert.match(warning.message, /Read denied/);
+});
+test('normal missing-key initialization persists defaults', () => {
+  reset();
+  const writes = [];
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => null, setItem: (_key, value) => writes.push(value) } });
+  usePersistentState('key', () => 7, { parse: JSON.parse });
+  effects[0]();
+  assert.deepEqual(writes, ['7']);
 });
