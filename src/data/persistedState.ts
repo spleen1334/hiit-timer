@@ -49,8 +49,6 @@ export type PersistedStateSpec<T> = {
   fallback: () => T;
   parse: (stored: string) => T;
   serialize?: (value: T) => string;
-  recover?: (value: T, error: unknown) => T | undefined;
-  skipInitialPersist?: boolean;
 };
 
 export const persistedState = {
