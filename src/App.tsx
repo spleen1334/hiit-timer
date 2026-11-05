@@ -121,7 +121,6 @@ function App() {
 
     return 'screen-delay';
   }, [timerTool, mode, phase]);
-  const isHiitSessionActive = timerTool === 'hiit' && mode !== 'setup';
   const isTimerSessionActive = activeTimerMode !== 'setup';
   const screenTone = isSettingsOpen
     ? 'screen-settings'
@@ -137,8 +136,8 @@ function App() {
   };
   const runningLabel = phase === 'complete' ? messages.phaseDoneTitle : phaseCopy[phase].title;
   const runningKicker = phase === 'complete' ? messages.phaseDoneKicker : phaseCopy[phase].kicker;
-  const showModeTabs = !isSettingsOpen && !isHiitSessionActive;
-  const showGlobalSettingsButton = !isSettingsOpen && !isHiitSessionActive;
+  const showModeTabs = !isSettingsOpen && !isTimerSessionActive;
+  const showGlobalSettingsButton = !isSettingsOpen && !isTimerSessionActive;
 
   const openSettings = useCallback(
     (returnView: AppViewMode) => {
