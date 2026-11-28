@@ -30,7 +30,8 @@ export type ParsedWorkoutExercise = {
   rest: number;
   group?: string;
   order: number;
-  rawBlock?: string;
+  rawBlock: string;
+  orderLine: number;
 };
 
 export type CardioExercise = {

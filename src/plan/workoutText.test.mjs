@@ -47,6 +47,20 @@ test('moves group blocks as a unit and can reorder members within that group', (
   assert.deepEqual(parseWorkoutText(reordered).exercises.map(({ title }) => title), ['Last', 'First']);
 });
 
+test('saving and moving rewrite the order field without changing description lines', () => {
+  const exercise = (title, order) => block(title, order).replace('\norder:', '\ndescription: Keep this\r\n  order: 99\r\norDER:');
+  const source = [exercise('A', 2), exercise('B', 5)].join('\r\n\r\n');
+  const normalized = normalizeWorkoutText(source);
+  assert.match(normalized, /  order: 99\r\norDER: 1/);
+  const moved = moveWorkout(normalized, 0, 1);
+  assert.match(moved, /  order: 99\r\norDER: 2/);
+  const parsed = parseWorkoutText(moved);
+  assert.deepEqual(parsed.errors, []);
+  assert.deepEqual(parsed.exercises.map(e => [e.title, e.description]), [
+    ['B', 'Keep this\norder: 99'], ['A', 'Keep this\norder: 99'],
+  ]);
+});
+
 const legacyExercise = {
   id: 'old-1', title: 'Press', description: 'Original note', sets: '3', reps: '10-12',
   weight: 'Moderate', rest: '90 sec', bodyPart: 'chest',

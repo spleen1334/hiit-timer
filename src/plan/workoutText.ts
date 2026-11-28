@@ -31,8 +31,11 @@ const splitBlocks = (text: string) => {
   return { prefix, blocks };
 };
 
-const replaceOrder = (raw: string, order: number) =>
-  raw.replace(/^(\s*order\s*:\s*)\d+(\s*)$/im, (_whole, before: string, after: string) => `${before}${order}${after}`);
+const replaceOrder = ({ rawBlock, orderLine }: ParsedWorkoutExercise, order: number) => {
+  const lines = rawBlock.split('\n');
+  lines[orderLine] = lines[orderLine].replace(/\d+/, String(order));
+  return lines.join('\n');
+};
 
 const orderBlocks = (blocks: Block[]) => {
   const sorted = [...blocks].sort((a, b) => (a.exercise!.order - b.exercise!.order));
@@ -139,6 +142,7 @@ const parseBlock = (block: Block, errors: WorkoutTextError[]): ParsedWorkoutExer
     ...(groupValue ? { group: groupValue.value } : {}),
     order,
     rawBlock: block.raw,
+    orderLine: orderValue!.line - block.line,
   };
 };
 
@@ -182,17 +186,17 @@ const normalizeSingleDay = (text: string): string => {
   if (result.errors.length) return '';
   if (!result.exercises.length) return '';
   const { prefix } = splitBlocks(text);
-  return prefix + joinBlocks(result.exercises.map((exercise, index) => replaceOrder(exercise.rawBlock!, index + 1)));
+  return prefix + joinBlocks(result.exercises.map((exercise, index) => replaceOrder(exercise, index + 1)));
 };
 
 const moveSingleDay = (text: string, index: number, direction: -1 | 1, withinGroup = false): string => {
   const parsed = parseSingleDay(text);
   if (parsed.errors.length || index < 0 || index >= parsed.exercises.length) return text;
-  const blocks = parsed.exercises.map((exercise) => ({ raw: exercise.rawBlock!, line: 0, exercise }));
+  const blocks = parsed.exercises;
   const current = blocks[index];
 
-  if (withinGroup && current.exercise.group) {
-    const groupIndices = blocks.flatMap((block, i) => block.exercise.group === current.exercise.group ? [i] : []);
+  if (withinGroup && current.group) {
+    const groupIndices = blocks.flatMap((block, i) => block.group === current.group ? [i] : []);
     const localIndex = groupIndices.indexOf(index);
     const targetIndex = localIndex + direction;
     if (targetIndex < 0 || targetIndex >= groupIndices.length) return text;
@@ -203,7 +207,7 @@ const moveSingleDay = (text: string, index: number, direction: -1 | 1, withinGro
     const units: typeof blocks[] = [];
     const seenGroups = new Map<string, typeof blocks>();
     for (const block of blocks) {
-      const group = block.exercise.group;
+      const group = block.group;
       if (!group) units.push([block]);
       else {
         let unit = seenGroups.get(group);
@@ -223,7 +227,7 @@ const moveSingleDay = (text: string, index: number, direction: -1 | 1, withinGro
   }
 
   const { prefix } = splitBlocks(text);
-  return prefix + joinBlocks(blocks.map((block, i) => replaceOrder(block.raw, i + 1)));
+  return prefix + joinBlocks(blocks.map((block, i) => replaceOrder(block, i + 1)));
 };
 
 
