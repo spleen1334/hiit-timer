@@ -130,8 +130,8 @@ export function useTimerSession({ settings, feedback }: UseTimerSessionOptions) 
     };
   }, [reconcileElapsed, mode]);
 
-  const startSession = useCallback(async () => {
-    await feedbackRef.current.ensureAudioContext();
+  const startSession = useCallback(() => {
+    void feedbackRef.current.ensureAudioContext().catch(() => undefined);
 
     const currentSettings = settingsRef.current;
     const nextPhase = currentSettings.initialDelay > 0 ? 'delay' : 'active';
@@ -158,9 +158,9 @@ export function useTimerSession({ settings, feedback }: UseTimerSessionOptions) 
     setMode('paused');
   }, [mode, reconcileElapsed]);
 
-  const resumeSession = useCallback(async () => {
+  const resumeSession = useCallback(() => {
     if (mode !== 'paused') return;
-    await feedbackRef.current.ensureAudioContext();
+    void feedbackRef.current.ensureAudioContext().catch(() => undefined);
     deadlineRef.current = Date.now() + remainingMsRef.current;
     wholeSecondsRef.current = Math.ceil(remainingMsRef.current / 1000);
     setMode('running');

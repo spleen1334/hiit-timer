@@ -41,7 +41,7 @@ registerHooks({
 });
 const { useTimerSession } = await import('../hooks/useTimerSession.ts');
 const settings = { initialDelay: 5, activeSeconds: 10, restSeconds: 3, rounds: 3, soundEnabled: true };
-function setup(t) {
+function setup(t, ensureAudioContext = async () => {}) {
   slots = []; cursor = 0; pendingEffects = []; interval = null; now = 0;
   const originalNow = Date.now;
   const originalWindow = globalThis.window;
@@ -49,7 +49,7 @@ function setup(t) {
   globalThis.window = { setInterval: (tick) => { interval = tick; return 1; }, clearInterval: () => { interval = null; } };
   t.after(() => { Date.now = originalNow; globalThis.window = originalWindow; });
   const transitions = [], tones = [];
-  const feedback = { ensureAudioContext: async () => {}, notifyTransition: (phase) => transitions.push(phase), playCountdownTone: (seconds) => tones.push(seconds) };
+  const feedback = { ensureAudioContext, notifyTransition: (phase) => transitions.push(phase), playCountdownTone: (seconds) => tones.push(seconds) };
   function render() {
     cursor = 0; pendingEffects = [];
     const session = useTimerSession({ settings, feedback });
@@ -58,6 +58,20 @@ function setup(t) {
   }
   return { render, transitions, tones };
 }
+test('start and resume do not wait for audio and handle rejection', async (t) => {
+  let rejectAudio;
+  const { render } = setup(t, () => new Promise((_resolve, reject) => { rejectAudio = reject; }));
+  render().startSession();
+  assert.equal(render().mode, 'running');
+  rejectAudio(new Error('Audio denied'));
+  render().pauseSession();
+  assert.equal(render().mode, 'paused');
+  render().resumeSession();
+  assert.equal(render().mode, 'running');
+  rejectAudio(new Error('Audio denied'));
+  await new Promise((resolve) => setImmediate(resolve));
+});
+
 test('pause before delayed tick reconciles phases and resume preserves remaining time', async (t) => {
   const { render, transitions, tones } = setup(t);
   await render().startSession();

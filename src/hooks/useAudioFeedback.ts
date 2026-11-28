@@ -11,7 +11,7 @@ export function useAudioFeedback(settings: TimerSettings) {
   }, [settings]);
 
   const ensureAudioContext = useCallback(async () => {
-    if (typeof window === 'undefined' || !('AudioContext' in window)) {
+    if (!settingsRef.current.soundEnabled || typeof window === 'undefined' || !('AudioContext' in window)) {
       return;
     }
 
