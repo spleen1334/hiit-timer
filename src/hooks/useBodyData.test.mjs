@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { state, effects, reset } from './testHarness.mjs';
 import { writeBodyData } from '../data/bodyData.ts';
+import { buildBodyCsvExport } from '../data/bodyCsv.ts';
+import { BODY_HEIGHT_KEY, BODY_METRICS_KEY } from '../data/storageKeys.ts';
 const { useBodyData } = await import('./useBodyData.ts');
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
@@ -98,4 +100,23 @@ test('stale height edit uses the latest committed rows and publishes only after 
   await rejected;
   assert.equal(db.persisted.height, '180');
   assert.deepEqual(state[0], db.persisted);
+});
+
+test('CSV export includes legacy data before the Body screen is opened', async (t) => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
+    else delete globalThis.localStorage;
+  });
+  const values = new Map([[BODY_METRICS_KEY, JSON.stringify([entry])], [BODY_HEIGHT_KEY, '180']]);
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: (key) => values.get(key) ?? null, removeItem: (key) => values.delete(key) },
+  });
+  const db = database(undefined);
+  const csv = buildBodyCsvExport();
+  await tick();
+  assert.ok(db.pending, 'export starts migration without opening Body');
+  db.pending.commit();
+  assert.equal(await csv, 'date,weightKg,bodyFatPercent,heightCm,ageYears\n2026-01-01,80,,180,');
 });

@@ -1,6 +1,6 @@
 import { validateBodyMetricEntries, type BodyMetricEntry } from '../body/bodyMetrics';
 import { removeLocalStorageItem } from './localStorage';
-import { normalizeBodyAge, readBodyData, writeBodyData, type BodyDataSnapshot } from './bodyData';
+import { loadBodyData, normalizeBodyAge, writeBodyData, type BodyDataSnapshot } from './bodyData';
 import { BODY_HEIGHT_KEY, BODY_METRICS_KEY } from './storageKeys';
 
 const LEGACY_HEADER = 'date,weightKg,bodyFatPercent,heightCm';
@@ -27,7 +27,7 @@ const parseCsv = (input: string): string[][] => {
 };
 
 export async function buildBodyCsvExport() {
-  const snapshot = (await readBodyData()) ?? { entries: [], height: '', age: '' };
+  const snapshot = (await loadBodyData()) ?? { entries: [], height: '', age: '' };
   const rows = snapshot.entries.map((entry) => [entry.date, entry.weightKg, entry.bodyFatPercent, snapshot.height, snapshot.age].map(csvEscape).join(','));
   if (rows.length === 0 && (snapshot.height || snapshot.age)) rows.push(['', '', '', snapshot.height, snapshot.age].map(csvEscape).join(','));
   return [HEADER, ...rows].join('\n');
