@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Messages } from '../../i18n';
 import { parseBodyMetricNumber, type BodyMetricEntry } from '../../body/bodyMetrics';
-import { CHART_WIDTH, CHART_HEIGHT, CHART_PADDING_X, CHART_PADDING_Y, getSeriesBounds, scalePoint, buildSeriesSegments, buildPathData, getPointX, sampleChartEntries, type ChartEntry, type ChartDot } from './chartGeometry';
+import { CHART_WIDTH, CHART_HEIGHT, CHART_PADDING_X, CHART_PADDING_Y, getSeriesBounds, scalePoint, buildSeriesSegments, buildPathData, getPointX, sampleChartEntries, closestChartDot, type ChartEntry, type ChartDot } from './chartGeometry';
 
 const parseBodyMetricDate = (value: string) => {
   const parsed = new Date(`${value}T12:00:00`);
@@ -89,12 +89,13 @@ export function BodyMetricsChart({ entries: filteredEntries, messages, numberFor
       return [];
     }
 
-    return displayChartEntries.flatMap((entry, index) => {
-      const left = (getPointX(index, displayChartEntries.length) / CHART_WIDTH) * 100;
+    return displayChartEntries.flatMap((entry) => {
+      const x = getPointX(entry.date, displayChartEntries);
+      const left = (x / CHART_WIDTH) * 100;
       const dots: ChartDot[] = [];
 
       if (entry.weight != null) {
-        const point = scalePoint(index, displayChartEntries.length, entry.weight, weightBounds.min, weightBounds.max);
+        const point = scalePoint(x, entry.weight, weightBounds.min, weightBounds.max);
         dots.push({
           id: `weight-${entry.id}`,
           entryId: entry.id,
@@ -106,7 +107,7 @@ export function BodyMetricsChart({ entries: filteredEntries, messages, numberFor
       }
 
       if (showBodyFat && entry.bodyFat != null) {
-        const point = scalePoint(index, displayChartEntries.length, entry.bodyFat, bodyFatBounds.min, bodyFatBounds.max);
+        const point = scalePoint(x, entry.bodyFat, bodyFatBounds.min, bodyFatBounds.max);
         dots.push({
           id: `body-fat-${entry.id}`,
           entryId: entry.id,
@@ -225,8 +226,15 @@ export function BodyMetricsChart({ entries: filteredEntries, messages, numberFor
               type="button"
               className={`body-metrics-chart-point ${dot.kind} ${activeChartEntryId === dot.entryId ? 'is-active' : ''}`}
               style={{ left: `${dot.left}%`, top: `${dot.top}%` }}
-              onClick={() => setSelectedChartEntryId(dot.entryId)}
-              onPointerEnter={() => setHoverChartEntryId(dot.entryId)}
+              onClick={(event) => {
+                const rect = event.currentTarget.parentElement!.getBoundingClientRect();
+                const selected = event.detail === 0 ? dot : closestChartDot(chartDots, event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height);
+                setHoverChartEntryId(null);
+                setSelectedChartEntryId(selected.entryId);
+              }}
+              onPointerEnter={(event) => {
+                if (event.pointerType !== 'touch') setHoverChartEntryId(dot.entryId);
+              }}
               onPointerLeave={() => setHoverChartEntryId((current) => (current === dot.entryId ? null : current))}
               onFocus={() => setHoverChartEntryId(dot.entryId)}
               onBlur={() => setHoverChartEntryId((current) => (current === dot.entryId ? null : current))}
