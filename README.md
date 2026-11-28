@@ -148,7 +148,7 @@ Google Drive export is disabled unless the app is built with a Google OAuth web 
 VITE_GOOGLE_CLIENT_ID=your-google-oauth-web-client-id
 ```
 
-When configured, Settings can export app data to a `Pulse Trainer` folder in Google Drive using the least-privilege `drive.file` scope. Google Drive import is reserved for a future Picker/API-key integration.
+When configured, Settings can export app data to a `Pulse Trainer` folder in Google Drive using the `drive.file` scope. The app cannot restore this file, even if you download it from Drive. For a backup you can restore, use **Export Plan & Timer JSON** and **Export Body CSV** in Settings. Keep both files and use their matching import buttons to restore them.
 
 ## Development
 

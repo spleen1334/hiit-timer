@@ -64,8 +64,7 @@ export type Messages = {
   googleDriveNotConfiguredHint: string;
   googleDriveExportLabel: string;
   googleDriveExportingLabel: string;
-  googleDriveImportLabel: string;
-  googleDriveImportComingSoon: string;
+  googleDriveRestoreHint: string;
   googleDriveExportSuccess: string;
   googleDriveExportError: string;
   deleteDataLabel: string;
@@ -282,12 +281,11 @@ export const MESSAGES: Record<Locale, Messages> = {
     bodyDataSuccess: 'Body data imported. Reloading…',
     bodyDataError: 'That file is not valid Body CSV data.',
     googleDriveLabel: 'Google Drive',
-    googleDriveHint: 'Save a full app data backup to your Google Drive Pulse Trainer folder.',
+    googleDriveHint: 'Export a copy of your app data to the Pulse Trainer folder in Google Drive.',
     googleDriveNotConfiguredHint: 'Google Drive export is not configured for this build.',
     googleDriveExportLabel: 'Export to Google Drive',
     googleDriveExportingLabel: 'Exporting…',
-    googleDriveImportLabel: 'Import from Google Drive',
-    googleDriveImportComingSoon: 'Import requires future Picker/API key setup and is not available yet.',
+    googleDriveRestoreHint: 'Drive exports can’t be restored in the app, even if you download them. For a backup you can restore, use Export Plan & Timer JSON and Export Body CSV above.',
     googleDriveExportSuccess: 'Exported to Google Drive.',
     googleDriveExportError: 'Google Drive export failed. Try again later.',
     deleteDataLabel: 'Delete Data',
@@ -471,12 +469,11 @@ export const MESSAGES: Record<Locale, Messages> = {
     bodyDataSuccess: 'Подаци о телу су увезени. Поновно учитавање…',
     bodyDataError: 'Тај фајл није важећи CSV података о телу.',
     googleDriveLabel: 'Google Drive',
-    googleDriveHint: 'Сачувај резервну копију свих података апликације у Pulse Trainer фасциклу на Google Drive-у.',
+    googleDriveHint: 'Извези копију података апликације у Pulse Trainer фасциклу на Google Drive-у.',
     googleDriveNotConfiguredHint: 'Google Drive извоз није подешен у овој верзији.',
     googleDriveExportLabel: 'Извези на Google Drive',
     googleDriveExportingLabel: 'Извоз у току…',
-    googleDriveImportLabel: 'Увези са Google Drive-а',
-    googleDriveImportComingSoon: 'Увоз захтева будуће Picker/API key подешавање и још није доступан.',
+    googleDriveRestoreHint: 'Извезене Drive датотеке не можеш да вратиш у апликацију, чак ни ако их преузмеш. За резервну копију коју можеш да вратиш, користи извоз плана и тајмера (JSON) и извоз телесних података (CSV) изнад.',
     googleDriveExportSuccess: 'Извезено на Google Drive.',
     googleDriveExportError: 'Google Drive извоз није успео. Покушај поново касније.',
     deleteDataLabel: 'Брисање података',

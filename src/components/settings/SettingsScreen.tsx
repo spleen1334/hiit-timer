@@ -359,11 +359,8 @@ export function SettingsScreen({
             >
               {driveStatus === 'exporting' ? messages.googleDriveExportingLabel : messages.googleDriveExportLabel}
             </button>
-            <button type="button" className="settings-button settings-button-secondary" disabled>
-              {messages.googleDriveImportLabel}
-            </button>
           </div>
-          <p className="settings-card-hint">{messages.googleDriveImportComingSoon}</p>
+          <p className="settings-card-hint">{messages.googleDriveRestoreHint}</p>
           {driveStatus === 'success' ? <p className="settings-success">{messages.googleDriveExportSuccess}</p> : null}
           {driveStatus === 'error' ? <p className="settings-error">{messages.googleDriveExportError}</p> : null}
         </section>
