@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-11-28
+
+### Fixed
+
+- Body edits no longer overwrite measurements saved or deleted in another tab.
+- Saving or reordering a workout preserves description text that looks like an order field.
+- Body CSV exports include older measurements even before the Body screen is opened.
+- The interval timer starts and resumes even if audio setup fails.
+- The Body chart spaces points by date and selects the nearest point when tap targets overlap.
+- The Body clear-data dialog keeps keyboard focus inside and shows errors so users can retry.
+- Temporary Google Drive upload failures no longer create duplicate folders.
+
+### Changed
+
+- Settings explains that Drive exports cannot be restored in the app and points to the two restorable local export formats.
+- Removed unused backup handlers and UI components.
+
 ## [1.3.1] - 2026-11-05
 
 ### Fixed
