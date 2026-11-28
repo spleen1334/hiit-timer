@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { BodyMetricEntry } from '../body/bodyMetrics';
-import { loadBodyData, validateBodyAge, writeBodyData, type BodyDataSnapshot, type BodyProfile } from '../data/bodyData';
+import { loadBodyData, updateBodyData, validateBodyAge, type BodyDataSnapshot, type BodyProfile } from '../data/bodyData';
 
 export function useBodyData() {
   const [snapshot, setSnapshot] = useState<BodyDataSnapshot>({ entries: [], height: '', age: '' });
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const latest = useRef(snapshot);
   const queue = useRef(Promise.resolve());
 
   useEffect(() => {
@@ -17,7 +16,6 @@ export function useBodyData() {
     loadBodyData().then((data) => {
       if (cancelled) return;
       const next = data ?? { entries: [], height: '', age: '' };
-      latest.current = next;
       setSnapshot(next);
       setReady(true);
     }).catch((cause: unknown) => {
@@ -28,10 +26,7 @@ export function useBodyData() {
 
   const update = (fn: (current: BodyDataSnapshot) => BodyDataSnapshot) => {
     const task = queue.current.then(async () => {
-      const next = fn(latest.current);
-      await writeBodyData(next);
-      latest.current = next;
-      setSnapshot(next);
+      setSnapshot(await updateBodyData(fn));
     });
     queue.current = task.catch(() => undefined);
     return task;
@@ -54,7 +49,7 @@ export function useBodyData() {
     ready,
     error,
     retry: () => setLoadAttempt((attempt) => attempt + 1),
-    setEntries: (next: BodyMetricEntry[] | ((v: BodyMetricEntry[]) => BodyMetricEntry[])) => update((s) => ({ ...s, entries: typeof next === 'function' ? next(s.entries) : next })),
+    setEntries: (fn: (entries: BodyMetricEntry[]) => BodyMetricEntry[]) => update((s) => ({ ...s, entries: fn(s.entries) })),
     setHeight: (height: string) => update((s) => ({ ...s, height })),
     setProfile,
   };

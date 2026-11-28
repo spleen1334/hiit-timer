@@ -228,6 +228,9 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
     setWriteError(false);
     try {
       await setEntries((current) => {
+        if (editingEntryId !== null && !current.some((entry) => entry.id === editingEntryId)) {
+          return current;
+        }
         const remaining = current.filter((entry) => entry.id !== editingEntryId && entry.date !== nextEntry.date);
         return sortBodyMetricEntries([nextEntry, ...remaining]);
       });

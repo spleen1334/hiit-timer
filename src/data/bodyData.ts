@@ -73,6 +73,38 @@ export const writeBodyData = async (snapshot: BodyDataSnapshot) => {
 
 export const clearBodyDataStore = () => writeBodyData({ entries: [], height: '', age: '' });
 
+export const updateBodyData = async (update: (current: BodyDataSnapshot) => BodyDataSnapshot) => {
+  const db = await openDatabase();
+  return new Promise<BodyDataSnapshot>((resolve, reject) => {
+    const transaction = db.transaction(STORE_NAME, 'readwrite');
+    const store = transaction.objectStore(STORE_NAME);
+    let next: BodyDataSnapshot | undefined;
+    transaction.oncomplete = () => {
+      if (next) resolve(next);
+      else reject(new Error('No body data was written.'));
+    };
+    transaction.onerror = () => reject(transaction.error ?? new Error('Unable to update body data.'));
+    transaction.onabort = () => reject(transaction.error ?? new Error('Body data update aborted.'));
+    const request = store.get(RECORD_KEY);
+    request.onerror = () => reject(request.error ?? new Error('Unable to read body data.'));
+    request.onsuccess = () => {
+      try {
+        const current = request.result === undefined
+          ? { entries: [], height: '', age: '' }
+          : normalizeBodyDataSnapshot(request.result);
+        if (!current || !Array.isArray(current.entries)) throw new Error('Invalid stored body data.');
+        const updated = update(current);
+        const normalized = { ...updated, age: validateBodyAge(updated.age) };
+        store.put(normalized, RECORD_KEY);
+        next = normalized;
+      } catch (error) {
+        reject(error);
+        transaction.abort();
+      }
+    };
+  });
+};
+
 const readLegacySnapshot = (): BodyDataSnapshot | undefined => {
   const metrics = readLocalStorageItem(BODY_METRICS_KEY);
   const height = readLocalStorageItem(BODY_HEIGHT_KEY);

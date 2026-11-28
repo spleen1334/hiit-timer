@@ -1,29 +1,101 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { state, effects, reset } from './testHarness.mjs';
-let saved;
-globalThis.__bodyMock = { loadBodyData: async () => undefined, validateBodyAge: (age) => age, writeBodyData: async (data) => { saved = data; } };
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === '../data/bodyData') return { url: 'mock:body', shortCircuit: true };
-    return next(specifier, context);
-  },
-  load(url, context, next) {
-    if (url === 'mock:body') return { format: 'module', source: 'export const { loadBodyData, validateBodyAge, writeBodyData } = globalThis.__bodyMock;', shortCircuit: true };
-    return next(url, context);
-  },
-});
+import { writeBodyData } from '../data/bodyData.ts';
 const { useBodyData } = await import('./useBodyData.ts');
-test('fresh profile and first measurement never persist demo entries', async () => {
+
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+const entry = { id: 'real', date: '2026-01-01', weightKg: '80', bodyFatPercent: '' };
+const empty = { entries: [], height: '', age: '' };
+
+function database(initial) {
+  let persisted = initial;
+  let pending;
+  globalThis.indexedDB = { open() {
+    const request = { result: { transaction(_store, mode) {
+      let staged;
+      let read = false;
+      const transaction = {
+        objectStore: () => ({
+          get(key) {
+            assert.equal(key, 'body');
+            const get = { result: structuredClone(persisted) };
+            queueMicrotask(() => { read = true; get.onsuccess(); });
+            return get;
+          },
+          put(value, key) {
+            assert.equal(mode, 'readwrite');
+            assert.equal(key, 'body');
+            staged = structuredClone(value);
+          },
+        }),
+        commit() {
+          if (staged !== undefined) persisted = staged;
+          transaction.oncomplete();
+          return read;
+        },
+        abort() { transaction.onabort(); },
+      };
+      if (mode === 'readwrite') pending = transaction;
+      return transaction;
+    } } };
+    queueMicrotask(() => request.onsuccess());
+    return request;
+  } };
+  return { get persisted() { return persisted; }, get pending() { return pending; } };
+}
+
+async function load() {
   reset();
   const body = useBodyData();
   effects[0]();
-  await Promise.resolve();
-  assert.deepEqual(state[0].entries, []);
-  await body.setProfile({ height: '180', age: '30' });
-  assert.deepEqual(saved.entries, []);
-  const entry = { id: 'real', date: '2026-01-01', weightKg: '80', bodyFatPercent: '' };
-  await body.setEntries((entries) => [...entries, entry]);
-  assert.deepEqual(saved.entries, [entry]);
+  await tick();
+  assert.equal(state[1], true);
+  return body;
+}
+
+test('fresh profile and first measurement never persist demo entries', async () => {
+  const db = database(undefined);
+  const body = await load();
+  assert.deepEqual(state[0], empty);
+  const profile = body.setProfile({ height: '180', age: '30' });
+  await tick();
+  assert.equal(db.pending.commit(), true);
+  await profile;
+  assert.deepEqual(db.persisted, { ...empty, height: '180', age: '30' });
+  const measurement = body.setEntries((entries) => [...entries, entry]);
+  await tick();
+  assert.equal(db.pending.commit(), true);
+  await measurement;
+  assert.deepEqual(db.persisted.entries, [entry]);
+});
+
+test('stale height edit uses the latest committed rows and publishes only after commit', async () => {
+  const before = { ...empty, entries: [entry] };
+  const db = database(before);
+  const stale = await load();
+  const otherTab = writeBodyData(empty);
+  await tick();
+  db.pending.commit();
+  await otherTab;
+
+  let finished = false;
+  const save = stale.setHeight('180').then(() => { finished = true; });
+  await tick();
+  assert.equal(finished, false);
+  assert.deepEqual(state[0], before);
+  assert.deepEqual(db.persisted, empty);
+  assert.equal(db.pending.commit(), true, 'the write transaction also performed the read');
+  await save;
+  assert.equal(finished, true);
+  assert.deepEqual(db.persisted, { ...empty, height: '180' });
+  assert.deepEqual(state[0], db.persisted);
+
+  const aborted = stale.setHeight('181');
+  const rejected = assert.rejects(aborted, /aborted/);
+  await tick();
+  db.pending.abort();
+  await rejected;
+  assert.equal(db.persisted.height, '180');
+  assert.deepEqual(state[0], db.persisted);
 });
