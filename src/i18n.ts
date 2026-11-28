@@ -72,6 +72,7 @@ export type Messages = {
   clearBodyDataLabel: string;
   clearBodyDataTitle: string;
   clearBodyDataConfirm: string;
+  clearBodyDataError: string;
   typeYesInstruction: string;
   deleteLabel: string;
   exportPlanLabel: string;
@@ -293,6 +294,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     clearBodyDataLabel: 'Clear Body Data History',
     clearBodyDataTitle: 'Clear body data?',
     clearBodyDataConfirm: 'This deletes body metrics history, saved height, and age from this device.',
+    clearBodyDataError: 'Could not finish clearing body data. Try again.',
     typeYesInstruction: 'Type YES to confirm.',
     deleteLabel: 'Delete',
     exportPlanLabel: 'Export plan',
@@ -481,6 +483,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     clearBodyDataLabel: 'Обриши историју тела',
     clearBodyDataTitle: 'Обрисати податке о телу?',
     clearBodyDataConfirm: 'Ово брише историју телесних мерења, сачувану висину и старост са овог уређаја.',
+    clearBodyDataError: 'Брисање података о телу није завршено. Покушај поново.',
     typeYesInstruction: 'Упиши YES за потврду.',
     deleteLabel: 'Обриши',
     exportPlanLabel: 'Извези план',

@@ -22,7 +22,7 @@ export function ImportConfirmDialog({ pending, messages, busy, onCancel, onConfi
   }, []);
 
   return (
-    <dialog ref={dialogRef} className="dialog-card import-confirm-dialog" aria-labelledby="import-confirm-title" aria-describedby="import-confirm-body" onCancel={(event) => { event.preventDefault(); if (!busy) onCancel(); }}>
+    <dialog ref={dialogRef} className="dialog-card" aria-labelledby="import-confirm-title" aria-describedby="import-confirm-body" onCancel={(event) => { event.preventDefault(); if (!busy) onCancel(); }}>
       <p id="import-confirm-title" className="dialog-title">{messages.importConfirmTitle}</p>
       <p id="import-confirm-body" className="dialog-body">{pending.kind === 'plan' ? messages.importPlanSummary : messages.importBodySummary}</p>
       {pending.kind === 'plan' ? (

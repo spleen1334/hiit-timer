@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LOCALE_OPTIONS, type Locale } from '../../i18n';
 
 export function ConfirmDialog({
@@ -42,6 +42,7 @@ export function TypedConfirmDialog({
   instruction,
   cancelLabel,
   confirmLabel,
+  errorLabel,
   onCancel,
   onConfirm,
 }: {
@@ -50,33 +51,59 @@ export function TypedConfirmDialog({
   instruction: string;
   cancelLabel: string;
   confirmLabel: string;
+  errorLabel: string;
   onCancel: () => void;
-  onConfirm: () => void;
+  onConfirm: () => Promise<void>;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const [confirmation, setConfirmation] = useState('');
-  const canConfirm = confirmation === 'YES';
+  const [status, setStatus] = useState<'idle' | 'busy' | 'error'>('idle');
+  const busy = status === 'busy';
+  const canConfirm = confirmation === 'YES' && !busy;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const trigger = document.activeElement;
+    dialog?.showModal();
+    cancelRef.current?.focus();
+    return () => {
+      dialog?.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
+  }, []);
+
+  const confirm = async () => {
+    if (!canConfirm) return;
+    setStatus('busy');
+    try {
+      await onConfirm();
+    } catch {
+      setStatus('error');
+    }
+  };
 
   return (
-    <div className="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="typed-confirm-dialog-title">
-      <div className="dialog-card">
-        <p id="typed-confirm-dialog-title" className="dialog-title">
-          {title}
-        </p>
-        <p className="dialog-body">{body}</p>
-        <label className="dialog-confirm-field">
-          <span>{instruction}</span>
-          <input value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoCapitalize="characters" />
-        </label>
-        <div className="dialog-actions">
-          <button type="button" className="dialog-button dialog-button-secondary" onClick={onCancel}>
-            {cancelLabel}
-          </button>
-          <button type="button" className="dialog-button dialog-button-danger" onClick={onConfirm} disabled={!canConfirm}>
-            {confirmLabel}
-          </button>
-        </div>
+    <dialog ref={dialogRef} className="dialog-card" aria-labelledby="typed-confirm-dialog-title" aria-describedby="typed-confirm-dialog-body"
+      onCancel={(event) => { event.preventDefault(); if (!busy) onCancel(); }}>
+      <p id="typed-confirm-dialog-title" className="dialog-title">
+        {title}
+      </p>
+      <p id="typed-confirm-dialog-body" className="dialog-body">{body}</p>
+      <label className="dialog-confirm-field">
+        <span>{instruction}</span>
+        <input value={confirmation} disabled={busy} onChange={(event) => setConfirmation(event.target.value)} autoCapitalize="characters" />
+      </label>
+      {status === 'error' ? <p className="settings-error" role="alert">{errorLabel}</p> : null}
+      <div className="dialog-actions">
+        <button ref={cancelRef} type="button" className="dialog-button dialog-button-secondary" onClick={onCancel} disabled={busy}>
+          {cancelLabel}
+        </button>
+        <button type="button" className="dialog-button dialog-button-danger" onClick={() => void confirm()} disabled={!canConfirm}>
+          {confirmLabel}
+        </button>
       </div>
-    </div>
+    </dialog>
   );
 }
 

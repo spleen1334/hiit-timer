@@ -293,6 +293,7 @@ function App() {
           instruction={messages.typeYesInstruction}
           cancelLabel={messages.cancelLabel}
           confirmLabel={messages.deleteLabel}
+          errorLabel={messages.clearBodyDataError}
           onCancel={() => setIsClearBodyDataDialogOpen(false)}
           onConfirm={clearBodyData}
         />
