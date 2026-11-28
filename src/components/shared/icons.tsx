@@ -48,43 +48,6 @@ export function RestartIcon() {
   );
 }
 
-export function SoundOnIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="button-icon">
-      <path d="M5 14H9L14 18V6L9 10H5V14Z" fill="currentColor" />
-      <path
-        d="M17 9.5C18.2 10.5 19 11.9 19 13.5C19 15.1 18.2 16.5 17 17.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M18.9 6.8C20.9 8.5 22 10.9 22 13.5C22 16.1 20.9 18.5 18.9 20.2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-export function SoundOffIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="button-icon">
-      <path d="M5 14H9L14 18V6L9 10H5V14Z" fill="currentColor" />
-      <path
-        d="M17 10L22 15M22 10L17 15"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 export function CogIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="button-icon">

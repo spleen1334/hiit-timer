@@ -1,41 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { LOCALE_OPTIONS, type Locale } from '../../i18n';
 
-export function ConfirmDialog({
-  title,
-  body,
-  cancelLabel,
-  confirmLabel,
-  onCancel,
-  onConfirm,
-}: {
-  title: string;
-  body: string;
-  cancelLabel: string;
-  confirmLabel: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <div className="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
-      <div className="dialog-card">
-        <p id="confirm-dialog-title" className="dialog-title">
-          {title}
-        </p>
-        <p className="dialog-body">{body}</p>
-        <div className="dialog-actions">
-          <button type="button" className="dialog-button dialog-button-secondary" onClick={onCancel}>
-            {cancelLabel}
-          </button>
-          <button type="button" className="dialog-button dialog-button-danger" onClick={onConfirm}>
-            {confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function TypedConfirmDialog({
   title,
   body,
