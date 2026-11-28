@@ -1,5 +1,5 @@
 import { getAppDataExportFilename, serializeCurrentAppDataExport } from '../data/appDataExport';
-import { readLocalStorageItem, removeLocalStorageItem, writeLocalStorageItem } from '../data/localStorage';
+import { readLocalStorageItem, writeLocalStorageItem } from '../data/localStorage';
 import { GOOGLE_DRIVE_FOLDER_ID_KEY } from '../data/storageKeys';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
@@ -110,6 +110,17 @@ const requestAccessToken = async () => {
   });
 };
 
+class DriveRequestError extends Error {
+  readonly url: string;
+  readonly status: number;
+
+  constructor(url: string, status: number) {
+    super(`Google Drive request failed (${status}).`);
+    this.url = url;
+    this.status = status;
+  }
+}
+
 const driveFetch = async (url: string, accessToken: string, init: RequestInit = {}) => {
   const response = await fetch(url, {
     ...init,
@@ -120,7 +131,7 @@ const driveFetch = async (url: string, accessToken: string, init: RequestInit = 
   });
 
   if (!response.ok) {
-    throw new Error(`Google Drive request failed (${response.status}).`);
+    throw new DriveRequestError(url, response.status);
   }
 
   return response;
@@ -141,15 +152,6 @@ const createPulseTrainerFolder = async (accessToken: string) => {
   }
   writeLocalStorageItem(GOOGLE_DRIVE_FOLDER_ID_KEY, data.id);
   return data.id;
-};
-
-const ensurePulseTrainerFolder = async (accessToken: string) => {
-  const storedFolderId = readLocalStorageItem(GOOGLE_DRIVE_FOLDER_ID_KEY);
-  if (storedFolderId) {
-    return storedFolderId;
-  }
-
-  return createPulseTrainerFolder(accessToken);
 };
 
 const uploadJsonFile = async (accessToken: string, folderId: string) => {
@@ -183,16 +185,15 @@ export async function exportAppDataToGoogleDrive() {
 
   const accessToken = await requestAccessToken();
   const storedFolderId = readLocalStorageItem(GOOGLE_DRIVE_FOLDER_ID_KEY);
-  const folderId = await ensurePulseTrainerFolder(accessToken);
+  const folderId = storedFolderId || await createPulseTrainerFolder(accessToken);
 
   try {
     await uploadJsonFile(accessToken, folderId);
   } catch (error) {
-    if (!storedFolderId) {
+    if (!storedFolderId || !(error instanceof DriveRequestError) || error.url !== DRIVE_UPLOAD_URL || error.status !== 404) {
       throw error;
     }
 
-    removeLocalStorageItem(GOOGLE_DRIVE_FOLDER_ID_KEY);
     const nextFolderId = await createPulseTrainerFolder(accessToken);
     await uploadJsonFile(accessToken, nextFolderId);
   }
