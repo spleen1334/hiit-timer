@@ -1,6 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { LOCALE_OPTIONS, type Locale } from '../../i18n';
 
+function useModalDialog() {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const trigger = document.activeElement;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
+  }, []);
+
+  return dialogRef;
+}
+
 export function TypedConfirmDialog({
   title,
   body,
@@ -20,7 +36,7 @@ export function TypedConfirmDialog({
   onCancel: () => void;
   onConfirm: () => Promise<void>;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogRef = useModalDialog();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [confirmation, setConfirmation] = useState('');
   const [status, setStatus] = useState<'idle' | 'busy' | 'error'>('idle');
@@ -28,14 +44,7 @@ export function TypedConfirmDialog({
   const canConfirm = confirmation === 'YES' && !busy;
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    const trigger = document.activeElement;
-    dialog?.showModal();
     cancelRef.current?.focus();
-    return () => {
-      dialog?.close();
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
-    };
   }, []);
 
   const confirm = async () => {
@@ -85,36 +94,36 @@ export function LocaleDialog({
   onClose: () => void;
   onSelect: (nextLocale: Locale) => void;
 }) {
+  const dialogRef = useModalDialog();
   return (
-    <div className="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="locale-dialog-title">
-      <div className="dialog-card locale-dialog-card">
-        <p id="locale-dialog-title" className="dialog-title">
-          {title}
-        </p>
-        <div className="locale-dialog-options" role="listbox" aria-label={title}>
-          {LOCALE_OPTIONS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              className={`locale-dialog-option ${selectedLocale === option.id ? 'is-selected' : ''}`}
-              onClick={() => onSelect(option.id)}
-              role="option"
-              aria-selected={selectedLocale === option.id}
-            >
-              <span>{option.label}</span>
-              <span className="locale-option-mark" aria-hidden="true">
-                {selectedLocale === option.id ? '●' : ''}
-              </span>
-            </button>
-          ))}
-        </div>
-        <div className="dialog-actions">
-          <button type="button" className="dialog-button dialog-button-secondary" onClick={onClose}>
-            {cancelLabel}
+    <dialog ref={dialogRef} className="dialog-card" aria-labelledby="locale-dialog-title"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}>
+      <p id="locale-dialog-title" className="dialog-title">
+        {title}
+      </p>
+      <div className="locale-dialog-options">
+        {LOCALE_OPTIONS.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            className={`locale-dialog-option ${selectedLocale === option.id ? 'is-selected' : ''}`}
+            onClick={() => onSelect(option.id)}
+            lang={option.id}
+            aria-current={selectedLocale === option.id ? 'true' : undefined}
+          >
+            <span>{option.label}</span>
+            <span className="locale-option-mark" aria-hidden="true">
+              {selectedLocale === option.id ? '●' : ''}
+            </span>
           </button>
-        </div>
+        ))}
       </div>
-    </div>
+      <div className="dialog-actions">
+        <button type="button" className="dialog-button dialog-button-secondary" onClick={onClose}>
+          {cancelLabel}
+        </button>
+      </div>
+    </dialog>
   );
 }
 
@@ -129,19 +138,19 @@ export function InfoDialog({
   closeLabel: string;
   onClose: () => void;
 }) {
+  const dialogRef = useModalDialog();
   return (
-    <div className="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="info-dialog-title">
-      <div className="dialog-card">
-        <p id="info-dialog-title" className="dialog-title">
-          {title}
-        </p>
-        <p className="dialog-body">{body}</p>
-        <div className="dialog-actions">
-          <button type="button" className="dialog-button dialog-button-secondary" onClick={onClose}>
-            {closeLabel}
-          </button>
-        </div>
+    <dialog ref={dialogRef} className="dialog-card" aria-labelledby="info-dialog-title" aria-describedby="info-dialog-body"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}>
+      <p id="info-dialog-title" className="dialog-title">
+        {title}
+      </p>
+      <p id="info-dialog-body" className="dialog-body">{body}</p>
+      <div className="dialog-actions">
+        <button type="button" className="dialog-button dialog-button-secondary" onClick={onClose}>
+          {closeLabel}
+        </button>
       </div>
-    </div>
+    </dialog>
   );
 }
