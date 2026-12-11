@@ -46,20 +46,28 @@ export function SetupScreen({
 
   return (
     <section className={`panel setup-panel ${isHiitMode ? '' : `setup-panel-stopwatch ${isStopwatchActive ? 'setup-panel-stopwatch-active' : ''}`}`}>
-      {isHiitMode ? (
-        <>
-          <div className="headline mode-headline">
-              <div className="mode-header-copy">
-                <p className="screen-hero-kicker">{messages.timerTabLabel}</p>
-                <h1>{messages.timerHeaderTitle}</h1>
-              </div>
-          </div>
-
-          <div className="timer-tool-switch" role="tablist" aria-label={messages.timerTabLabel}>
+      <h1 className="setup-title">{isHiitMode ? messages.timerHeaderTitle : messages.stopwatchHeaderTitle}</h1>
+      {!isStopwatchActive ? (
+          <div
+            className="timer-tool-switch"
+            role="tablist"
+            aria-label={messages.timerTabLabel}
+            onKeyDown={(event) => {
+              const next = event.key === 'Home' ? 'hiit' : event.key === 'End' ? 'stopwatch'
+                : event.key === 'ArrowLeft' || event.key === 'ArrowRight' ? (isHiitMode ? 'stopwatch' : 'hiit')
+                : null;
+              if (!next) return;
+              event.preventDefault();
+              event.currentTarget.querySelector<HTMLButtonElement>(`#timer-tab-${next}`)?.focus();
+              onToolChange(next);
+            }}
+          >
             <button
+              id="timer-tab-hiit"
               type="button"
               className={`timer-tool-tab ${isHiitMode ? 'is-active' : ''}`}
               aria-selected={isHiitMode}
+              tabIndex={isHiitMode ? 0 : -1}
               role="tab"
               onClick={() => onToolChange('hiit')}
             >
@@ -67,9 +75,11 @@ export function SetupScreen({
               <span>{messages.hiitTimerLabel}</span>
             </button>
             <button
+              id="timer-tab-stopwatch"
               type="button"
               className={`timer-tool-tab ${!isHiitMode ? 'is-active' : ''}`}
               aria-selected={!isHiitMode}
+              tabIndex={!isHiitMode ? 0 : -1}
               role="tab"
               onClick={() => onToolChange('stopwatch')}
             >
@@ -77,9 +87,13 @@ export function SetupScreen({
               <span>{messages.stopwatchLabel}</span>
             </button>
           </div>
+      ) : null}
 
+      {isHiitMode ? (
+        <div className="timer-tool-panel" role="tabpanel" aria-labelledby="timer-tab-hiit">
           <div className="stepper-grid">
             <Stepper
+              messages={messages}
               label={messages.activeLabel}
               value={settings.activeSeconds}
               min={1}
@@ -89,6 +103,7 @@ export function SetupScreen({
               onChange={(next) => onSettingChange('activeSeconds', next)}
             />
             <Stepper
+              messages={messages}
               label={messages.restLabel}
               value={settings.restSeconds}
               min={1}
@@ -98,15 +113,16 @@ export function SetupScreen({
               onChange={(next) => onSettingChange('restSeconds', next)}
             />
             <Stepper
+              messages={messages}
               label={messages.roundsLabel}
               value={settings.rounds}
               min={1}
               max={20}
               tint="gold"
-              unit={messages.roundsUnit}
               onChange={(next) => onSettingChange('rounds', next)}
             />
             <Stepper
+              messages={messages}
               label={messages.delayLabel}
               value={settings.initialDelay}
               min={0}
@@ -117,6 +133,10 @@ export function SetupScreen({
             />
           </div>
 
+          <button type="button" className="primary-button" onClick={onStart}>
+            {messages.startTimer}
+          </button>
+
           <div className="panel-toggle-row">
             <StatsPanel
               messages={messages}
@@ -125,44 +145,9 @@ export function SetupScreen({
               onToggleOpen={onToggleStats}
             />
           </div>
-
-          <button type="button" className="primary-button" onClick={onStart}>
-            {messages.startTimer}
-          </button>
-        </>
+        </div>
       ) : (
-        <>
-          <div className="headline mode-headline">
-              <div className="mode-header-copy">
-                <p className="screen-hero-kicker">{messages.timerTabLabel}</p>
-                <h1>{messages.stopwatchHeaderTitle}</h1>
-              </div>
-          </div>
-
-          <div className="timer-tool-switch" role="tablist" aria-label={messages.timerTabLabel}>
-              <button
-                type="button"
-                className={`timer-tool-tab ${isHiitMode ? 'is-active' : ''}`}
-                aria-selected={isHiitMode}
-                role="tab"
-                onClick={() => onToolChange('hiit')}
-                disabled={stopwatchMode !== 'setup'}
-              >
-                <TimerStackIcon />
-                <span>{messages.hiitTimerLabel}</span>
-              </button>
-              <button
-                type="button"
-                className={`timer-tool-tab ${!isHiitMode ? 'is-active' : ''}`}
-                aria-selected={!isHiitMode}
-                role="tab"
-                onClick={() => onToolChange('stopwatch')}
-              >
-                <StopwatchIcon />
-                <span>{messages.stopwatchLabel}</span>
-              </button>
-          </div>
-
+        <div className="timer-tool-panel" role={isStopwatchActive ? undefined : 'tabpanel'} aria-labelledby={isStopwatchActive ? undefined : 'timer-tab-stopwatch'}>
           <TimerCard
             timerTool="stopwatch"
             elapsedTime={stopwatchTime}
@@ -199,15 +184,7 @@ export function SetupScreen({
               onStop={onStopwatchReset}
             />
           )}
-
-          <div className="stopwatch-echo" aria-hidden="true">
-            <span className="stopwatch-echo-glow" />
-            <span className="stopwatch-echo-ring stopwatch-echo-ring-a" />
-            <span className="stopwatch-echo-ring stopwatch-echo-ring-b" />
-            <span className="stopwatch-echo-ring stopwatch-echo-ring-c" />
-            <span className="stopwatch-echo-core" />
-          </div>
-        </>
+        </div>
       )}
     </section>
   );

@@ -561,7 +561,7 @@
 }
 
 .countdown {
-  font-family: "IBM Plex Mono", "SF Mono", monospace;
+  font-variant-numeric: tabular-nums;
   font-size: clamp(5rem, 30vw, 10rem);
   line-height: 0.92;
   font-weight: 700;

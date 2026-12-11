@@ -18,7 +18,8 @@ export type Messages = {
   roundsLabel: string;
   delayLabel: string;
   secondsUnit: string;
-  roundsUnit: string;
+  decreaseSetting: (label: string) => string;
+  increaseSetting: (label: string) => string;
   soundLabel: string;
   soundHint: string;
   languageLabel: string;
@@ -227,7 +228,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     timerHeaderTitle: 'Interval timer',
     timerTabLabel: 'Timer',
     planTabLabel: 'Plan',
-    hiitTimerLabel: 'HIIT Timer',
+    hiitTimerLabel: 'HIIT timer',
     stopwatchLabel: 'Stopwatch',
     stopwatchHeaderTitle: 'Stopwatch',
     startStopwatch: 'Start stopwatch',
@@ -238,7 +239,8 @@ export const MESSAGES: Record<Locale, Messages> = {
     roundsLabel: 'Rounds',
     delayLabel: 'Delay',
     secondsUnit: 'seconds',
-    roundsUnit: 'rounds',
+    decreaseSetting: (label) => `Decrease: ${label}`,
+    increaseSetting: (label) => `Increase: ${label}`,
     soundLabel: 'Sound',
     soundHint: 'Beeps for countdowns and transitions.',
     languageLabel: 'Language',
@@ -342,9 +344,9 @@ export const MESSAGES: Record<Locale, Messages> = {
     bodyMetricsGraphLabel: 'Body measurements graph',
     bodyMetricsAddLabel: 'Add measurement',
     bodyMetricsChartHintLabel: 'Tap a dot',
-    bodyMetricsMonthNavigationLabel: 'Anchor month',
-    bodyMetricsPreviousMonthLabel: 'Previous',
-    bodyMetricsNextMonthLabel: 'Next',
+    bodyMetricsMonthNavigationLabel: 'Chart month navigation',
+    bodyMetricsPreviousMonthLabel: 'Previous month',
+    bodyMetricsNextMonthLabel: 'Next month',
     bodyMetricsEmptyLabel: 'No entries yet.',
     bodyMetricsChartEmptyLabel: 'No data in range.',
     bodyMetricsDateLabel: 'Date',
@@ -426,7 +428,8 @@ export const MESSAGES: Record<Locale, Messages> = {
     roundsLabel: 'Рунде',
     delayLabel: 'Припрема',
     secondsUnit: 'секунде',
-    roundsUnit: 'рунде',
+    decreaseSetting: (label) => `Смањи: ${label}`,
+    increaseSetting: (label) => `Повећај: ${label}`,
     soundLabel: 'Звук',
     soundHint: 'Звучни сигнали за одбројавање и прелазе.',
     languageLabel: 'Језик',
@@ -530,9 +533,9 @@ export const MESSAGES: Record<Locale, Messages> = {
     bodyMetricsGraphLabel: 'График телесних мерења',
     bodyMetricsAddLabel: 'Додај мерење',
     bodyMetricsChartHintLabel: 'Додирни тачку',
-    bodyMetricsMonthNavigationLabel: 'Месец сидро',
-    bodyMetricsPreviousMonthLabel: 'Претходни',
-    bodyMetricsNextMonthLabel: 'Следећи',
+    bodyMetricsMonthNavigationLabel: 'Избор месеца на графику',
+    bodyMetricsPreviousMonthLabel: 'Претходни месец',
+    bodyMetricsNextMonthLabel: 'Следећи месец',
     bodyMetricsEmptyLabel: 'Нема уноса.',
     bodyMetricsChartEmptyLabel: 'Нема података у опсегу.',
     bodyMetricsDateLabel: 'Датум',
