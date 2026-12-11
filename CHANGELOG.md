@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-11
+
+### Fixed
+
+- Settings and Body dialogs keep keyboard focus inside, close with Escape, and return focus to the opening control. Body sheet actions stay reachable on small screens.
+- Body chart markers remain visible, with distinct weight and body-fat scales and clearer keyboard focus.
+- Timer setup has keyboard-operable tabs, larger controls with descriptive labels, and better contrast on the start button.
+
+### Changed
+
+- The app opens directly into the current mode without a blocking splash.
+- Timer setup, navigation, Plan, and Settings are easier to scan on phones. Plan starts with Workout collapsed for new users and preserves saved section choices.
+- Body shows Add measurement before the chart and skips the empty chart until measurements exist.
+
 ## [1.3.2] - 2026-11-28
 
 ### Fixed
