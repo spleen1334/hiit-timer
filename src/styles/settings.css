@@ -245,14 +245,14 @@
   gap: 0.58rem;
   border: 1px solid var(--panel-border);
   border-radius: 1.35rem;
-  background: var(--panel-fill);
+  background: rgba(10, 18, 33, .72);
   backdrop-filter: blur(18px);
-  box-shadow: var(--panel-shadow);
+  box-shadow: none;
   padding: 0.92rem;
 }
 
 .settings-card::before {
-  content: '';
+  content: none;
   position: absolute;
   inset: 0;
   background:
@@ -267,42 +267,17 @@
   z-index: 1;
 }
 
-.settings-card-language {
-  background: linear-gradient(180deg, rgba(18, 27, 48, 0.86), rgba(10, 18, 33, 0.74));
-}
-
-.settings-card-sound {
-  background: linear-gradient(180deg, rgba(15, 38, 56, 0.84), rgba(10, 18, 33, 0.74));
-}
-
-.settings-card-install {
-  background: linear-gradient(180deg, rgba(19, 48, 40, 0.84), rgba(10, 18, 33, 0.74));
-}
-
-.settings-card-plan-timer {
-  background: linear-gradient(180deg, rgba(43, 32, 66, 0.86), rgba(10, 18, 33, 0.74));
-}
-
-.settings-card-body-data {
-  background: linear-gradient(180deg, rgba(19, 55, 58, 0.86), rgba(10, 18, 33, 0.74));
-}
-
-.settings-card-drive {
-  background: linear-gradient(180deg, rgba(17, 42, 68, 0.86), rgba(10, 18, 33, 0.74));
-}
-
 .settings-card-label {
-  font-size: 0.74rem;
+  font-size: 1rem;
   font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(226, 232, 240, 0.74);
+  letter-spacing: 0;
+  color: #f1f5f9;
 }
 
 .settings-card-hint {
-  color: rgba(226, 232, 240, 0.66);
-  font-size: 0.84rem;
-  line-height: 1.35;
+  color: #cbd5e1;
+  font-size: 0.875rem;
+  line-height: 1.45;
 }
 
 .settings-button-stack {
@@ -319,8 +294,8 @@
   border: 0;
   border-radius: 999px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  font-size: 0.875rem;
 }
 
 .settings-button:disabled {
@@ -329,10 +304,9 @@
 }
 
 .settings-button-primary {
-  border: 1px solid rgba(125, 211, 252, 0.22);
-  background: linear-gradient(180deg, rgba(59, 130, 246, 0.3), rgba(37, 99, 235, 0.24));
-  color: #eff6ff;
-  box-shadow: 0 16px 30px rgba(37, 99, 235, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(148, 163, 184, 0.16);
+  color: #f8fafc;
 }
 
 .settings-button-secondary {
@@ -461,3 +435,15 @@
 .import-confirm-details p { margin: 0 0 0.5rem; }
 .import-confirm-actions { grid-template-columns: 1fr; }
 .import-confirm-actions .dialog-button { width: 100%; min-height: 2.75rem; }
+
+/* Settings is a utility screen: keep the chrome compact and actions calm. */
+.settings-headline {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  padding: .65rem .75rem;
+}
+.settings-back-button { min-height: 2.75rem; box-shadow: none; }
+.settings-hero { width: auto; flex: 1; }
+.settings-hero-main { display: block; }
+.settings-hero-copy h1 { margin: 0; font-size: 1.125rem; }

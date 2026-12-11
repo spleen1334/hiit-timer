@@ -5,7 +5,7 @@ import { downloadPlanTimerDataExport, preparePlanTimerImport, commitPlanTimerImp
 import { exportAppDataToGoogleDrive, isGoogleDriveConfigured, preloadGoogleDriveAuth } from '../../integrations/googleDrive';
 import type { Messages } from '../../i18n';
 import { WORKOUT_AI_TEMPLATE } from '../../plan/workoutTemplate';
-import { BackIcon, CogIcon } from '../shared/icons';
+import { BackIcon } from '../shared/icons';
 import { ImportConfirmDialog, type PendingImport } from './ImportConfirmDialog';
 
 const MAX_IMPORT_FILE_SIZE_BYTES = 1_000_000;
@@ -214,18 +214,7 @@ export function SettingsScreen({
         <div className="settings-hero">
           <div className="settings-hero-main">
             <div className="settings-hero-copy">
-              <p className="screen-hero-kicker">{messages.settingsLabel}</p>
               <h1>{messages.settingsTitle}</h1>
-              <p>{messages.settingsSubtitle}</p>
-            </div>
-
-            <div className="settings-hero-mark" aria-hidden="true">
-              <span className="settings-hero-ring settings-hero-ring-a" />
-              <span className="settings-hero-ring settings-hero-ring-b" />
-              <span className="settings-hero-ring settings-hero-ring-c" />
-              <span className="settings-hero-icon-shell">
-                <CogIcon />
-              </span>
             </div>
           </div>
         </div>
@@ -267,7 +256,6 @@ export function SettingsScreen({
 
         {canInstall ? (
           <section className="settings-card settings-card-install">
-            <p className="settings-card-label">{messages.installAppLabel}</p>
             <button type="button" className="settings-button settings-button-primary" onClick={onInstall}>
               {messages.installAppLabel}
             </button>

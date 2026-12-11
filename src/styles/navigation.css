@@ -14,8 +14,10 @@
 }
 
 .mode-tab {
-  min-height: 3.55rem;
-  display: grid;
+  min-height: 2.75rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   place-items: center;
   gap: 0.22rem;
   border: 0;
@@ -23,9 +25,8 @@
   color: rgba(226, 232, 240, 0.84);
   background: transparent;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 0.68rem;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
   transition:
     background 180ms ease,
     color 180ms ease,
@@ -33,14 +34,14 @@
 }
 
 .mode-tab.is-active {
-  color: #fff7ed;
+  color: #251019;
   background: linear-gradient(135deg, rgba(251, 113, 133, 0.9), rgba(249, 115, 22, 0.84));
   box-shadow: 0 12px 24px rgba(251, 113, 133, 0.24);
 }
 
 .mode-tab-icon {
-  width: 1.8rem;
-  height: 1.8rem;
+  width: 1.15rem;
+  height: 1.15rem;
   display: grid;
   place-items: center;
   filter: drop-shadow(0 0.22rem 0.45rem rgba(2, 6, 23, 0.28));
