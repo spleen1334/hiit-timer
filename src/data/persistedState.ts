@@ -23,7 +23,7 @@ const isAppViewMode = (value: string): value is AppViewMode => value === 'timer'
 const isTimerToolMode = (value: string): value is TimerToolMode => value === 'hiit' || value === 'stopwatch';
 export const DEFAULT_SECTION_VISIBILITY: SectionVisibility = {
   warmup: true,
-  workout: true,
+  workout: false,
   cardio: true,
   cooldown: true,
   notes: true,
@@ -36,11 +36,11 @@ export const sanitizeSectionVisibility = (value: unknown): SectionVisibility => 
 
   const candidate = value as Partial<SectionVisibility>;
   return {
-    warmup: candidate.warmup ?? true,
-    workout: candidate.workout ?? true,
-    cardio: candidate.cardio ?? true,
-    cooldown: candidate.cooldown ?? true,
-    notes: candidate.notes ?? true,
+    warmup: typeof candidate.warmup === 'boolean' ? candidate.warmup : DEFAULT_SECTION_VISIBILITY.warmup,
+    workout: typeof candidate.workout === 'boolean' ? candidate.workout : DEFAULT_SECTION_VISIBILITY.workout,
+    cardio: typeof candidate.cardio === 'boolean' ? candidate.cardio : DEFAULT_SECTION_VISIBILITY.cardio,
+    cooldown: typeof candidate.cooldown === 'boolean' ? candidate.cooldown : DEFAULT_SECTION_VISIBILITY.cooldown,
+    notes: typeof candidate.notes === 'boolean' ? candidate.notes : DEFAULT_SECTION_VISIBILITY.notes,
   };
 };
 

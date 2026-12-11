@@ -327,6 +327,10 @@
     visibility 0ms linear 220ms;
 }
 
+.plan-section-body[hidden] {
+  display: none;
+}
+
 .plan-section-body.is-open {
   grid-template-rows: 1fr;
   opacity: 1;
@@ -1008,3 +1012,25 @@
 .workout-day-tabs button { flex: 1 0 0; min-width: 44px; overflow-wrap: anywhere; min-height: 44px; padding: .5rem .35rem; border: 1px solid #334b6a; border-radius: 999px; background: #101f35; color: #cbd5e1; font: inherit; font-size: .85rem; }
 .workout-day-tabs button[aria-selected="true"] { border-color: #7dd3fc; background: #1a3c58; color: #e0f2fe; }
 .workout-day-panel { display: grid; gap: .6rem; min-width: 0; }
+
+/* Keep the plan readable at phone size without framing every layer. */
+.plan-panel .mode-headline {
+  padding: .75rem .9rem;
+}
+.plan-panel .mode-header-copy h1 { margin: 0; font-size: 1.125rem; }
+.plan-section-card { box-shadow: none; }
+.plan-section-head h2 { font-size: 1rem; }
+.plan-text-summary-label,
+.plan-text-editor-field > span,
+.plan-text-edit-button,
+.plan-text-done-button,
+.workout-reading-metrics dt,
+.workout-group-heading,
+.workout-document-status { font-size: .8125rem; letter-spacing: 0; text-transform: none; }
+.plan-text-summary-value,
+.workout-description { font-size: .875rem; }
+.plan-text-summary-label { display: none; }
+.plan-text-summary-button { padding-left: .25rem; }
+.plan-text-edit-button, .plan-text-done-button { min-height: 2.75rem; }
+.workout-reading-card { background: rgba(10, 20, 36, .55); border-color: rgba(148, 163, 184, .18); }
+.workout-reading-metrics { gap: .5rem; }

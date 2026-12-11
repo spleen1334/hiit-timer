@@ -41,6 +41,7 @@ export function PlanSection({
         id={id}
         className={`plan-section-body ${isOpen ? 'is-open' : ''}`}
         aria-hidden={!isOpen}
+        hidden={!isOpen}
       >
         <div className="plan-section-inner">{children}</div>
       </div>

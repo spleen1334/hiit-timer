@@ -81,7 +81,6 @@ export function PlanScreen({ messages, program, onProgramChange }: PlanScreenPro
     <section className="panel plan-panel">
       <div className="headline mode-headline">
           <div className="mode-header-copy">
-            <p className="screen-hero-kicker">{messages.planTabLabel}</p>
             <h1>{messages.planTitle}</h1>
           </div>
       </div>
