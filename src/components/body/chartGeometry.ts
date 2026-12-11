@@ -14,6 +14,7 @@ export type ChartDot = {
   left: number;
   top: number;
   label: string;
+  coincident?: boolean;
 };
 
 export const closestChartDot = (dots: ChartDot[], x: number, y: number, width: number, height: number) =>
@@ -25,22 +26,21 @@ export const closestChartDot = (dots: ChartDot[], x: number, y: number, width: n
 const CHART_POINT_LIMIT = 120;
 export const CHART_WIDTH = 320;
 export const CHART_HEIGHT = 220;
-export const CHART_PADDING_X = 18;
+export const CHART_PADDING_X = 54;
 export const CHART_PADDING_Y = 16;
 
-export const getSeriesBounds = (values: number[]) => {
+export const getSeriesBounds = (values: number[], upperLimit = Infinity) => {
   if (values.length === 0) {
     return { min: 0, max: 1 };
   }
 
   const min = Math.min(...values);
   const max = Math.max(...values);
-
-  if (min === max) {
-    return { min: min - 1, max: max + 1 };
-  }
-
-  return { min, max };
+  const padding = Math.max((10 - (max - min)) / 2, (max - min) * 0.15);
+  const ceiling = Math.max(upperLimit, Math.ceil(max));
+  const lower = Math.max(0, Math.floor(min - padding));
+  const upper = Math.min(ceiling, Math.max(Math.ceil(max + padding), lower + 10));
+  return { min: Math.min(lower, upper - 10), max: upper };
 };
 
 export const scalePoint = (x: number, value: number, min: number, max: number): ChartPoint => {

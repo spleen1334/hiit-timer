@@ -64,7 +64,7 @@
 .body-metrics-month-button {
   width: 3.15rem;
   min-width: 3.15rem;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -74,11 +74,6 @@
   border-radius: 0.72rem;
   background: rgba(14, 116, 144, 0.18);
   color: #dbeafe;
-  font-size: 0.65rem;
-  font-weight: 900;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 
 .body-metrics-month-icon {
@@ -126,10 +121,8 @@
   border-radius: 0.84rem;
   background: rgba(15, 23, 42, 0.56);
   color: rgba(226, 232, 240, 0.9);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .body-metrics-range-button.is-active {
@@ -195,6 +188,18 @@
   background: #fde68a;
 }
 
+.body-metrics-chart-point.is-coincident .body-metrics-chart-point-core {
+  background: #7dd3fc;
+}
+
+.body-metrics-chart-point.is-coincident .body-metrics-chart-point-core::after {
+  content: "";
+  position: absolute;
+  inset: 24%;
+  background: #fde68a;
+  border: 1px solid #0f172a;
+}
+
 .body-metrics-chart-point.is-active .body-metrics-chart-point-core {
   box-shadow:
     0 0 0 0.22rem rgba(255, 255, 255, 0.9),
@@ -202,50 +207,32 @@
     0 0 0 0.25rem rgba(2, 6, 23, 0.72);
 }
 
+.body-metrics-chart-point.is-active {
+  z-index: 1;
+}
+
 .body-metrics-chart-point:focus-visible {
   outline: none;
+  z-index: 2;
 }
 
 .body-metrics-chart-point:focus-visible .body-metrics-chart-point-core {
-  box-shadow:
-    0 0 0 0.22rem rgba(255, 255, 255, 0.96),
-    0 0 0 0.5rem rgba(59, 130, 246, 0.22),
-    0 0 0 0.25rem rgba(2, 6, 23, 0.72);
-}
-
-.body-metrics-chart-empty-overlay {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  text-align: center;
-  pointer-events: none;
-}
-
-.body-metrics-chart-empty-overlay p {
-  margin: 0;
-  padding: 0.45rem 0.7rem;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: rgba(226, 232, 240, 0.82);
-  font-size: 0.74rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  outline: 2px solid #fff;
+  outline-offset: 4px;
 }
 
 .body-metrics-chart-legend {
-  display: grid;
-  gap: 0.38rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.body-metrics-chart-legend .is-body-fat {
+  margin-left: auto;
 }
 
 .body-metrics-chart-detail {
-  position: absolute;
-  left: 0.55rem;
-  right: 0.55rem;
-  bottom: 0.55rem;
-  z-index: 2;
   display: grid;
   gap: 0.26rem;
   padding: 0.42rem 0.5rem;
@@ -253,15 +240,12 @@
   background: rgba(15, 23, 42, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 0.55rem 1.4rem rgba(2, 6, 23, 0.28);
-  pointer-events: none;
 }
 
 .body-metrics-chart-detail-kicker {
   margin: 0;
   color: rgba(226, 232, 240, 0.72);
   font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .body-metrics-chart-detail-list {
@@ -288,40 +272,6 @@
   text-align: right;
 }
 
-.body-metrics-chart-pill {
-  display: flex;
-  align-items: center;
-  gap: 0.42rem;
-  min-height: 2.3rem;
-  padding: 0.42rem 0.55rem;
-  border-radius: 0.88rem;
-  background: rgba(15, 23, 42, 0.56);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(226, 232, 240, 0.88);
-  font-size: 0.74rem;
-}
-
-.body-metrics-chart-pill strong {
-  margin-left: auto;
-  color: #f8fafc;
-  font-size: 0.8rem;
-}
-
-.body-metrics-chart-swatch {
-  width: 0.72rem;
-  height: 0.72rem;
-  border-radius: 999px;
-  flex: 0 0 auto;
-}
-
-.body-metrics-chart-swatch.is-weight {
-  background: linear-gradient(135deg, #22d3ee, #14b8a6);
-}
-
-.body-metrics-chart-swatch.is-body-fat {
-  background: linear-gradient(135deg, #fbbf24, #fb7185);
-}
-
 .body-metrics-series-toggle {
   align-items: center;
   justify-content: flex-start;
@@ -346,19 +296,9 @@
 }
 
 .body-metrics-recent-toggle-state {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: rgba(226, 232, 240, 0.82);
-}
-
-.body-metrics-series-state {
-  margin-left: auto;
-  font-size: 0.76rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .body-metrics-field-hint {
@@ -374,6 +314,13 @@
   font-size: 0.72rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.body-metrics-stats-head .body-metrics-kicker,
+.body-metrics-recent-toggle .body-metrics-kicker {
+  font-size: 0.8125rem;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .body-metrics-summary {
@@ -640,18 +587,12 @@
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.58);
   color: rgba(226, 232, 240, 0.9);
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .body-metrics-stats-list {
   gap: 0.42rem;
-}
-
-.body-metrics-chart-frame {
-  min-height: 220px;
 }
 
 .body-metrics-chart-point {
@@ -684,7 +625,7 @@
 }
 
 .body-metrics-series-toggle-label {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
 }
 
 .body-metrics-add-button {
@@ -698,10 +639,8 @@
   border-radius: 0.86rem;
   background: linear-gradient(135deg, rgba(13, 148, 136, 0.46), rgba(14, 116, 144, 0.34));
   color: #ccfbf1;
-  font-size: 0.76rem;
+  font-size: 0.8125rem;
   font-weight: 900;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .body-metrics-add-button > span:first-child {
@@ -710,19 +649,18 @@
   line-height: 1;
 }
 
-.body-metrics-sheet-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0.5rem;
+.body-metrics-sheet::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
   background: rgba(2, 6, 23, 0.68);
 }
 
 .body-metrics-sheet {
-  width: min(100%, 25rem);
+  position: fixed;
+  inset: auto 0 0.5rem;
+  margin: 0 auto;
+  box-sizing: border-box;
+  width: min(calc(100% - 1rem), 25rem);
   max-height: calc(100dvh - max(0.5rem, env(safe-area-inset-top)) - 0.5rem);
   overflow-y: auto;
   overscroll-behavior: contain;

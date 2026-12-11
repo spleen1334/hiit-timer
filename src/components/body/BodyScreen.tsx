@@ -12,7 +12,7 @@ import {
 } from '../../body/bodyMetrics';
 import { CogIcon } from '../shared/icons';
 import { BodyMetricsChart } from './BodyMetricsChart';
-import { BodySheet, useBodySheetFocus } from './BodySheet';
+import { BodySheet } from './BodySheet';
 
 type BodyScreenProps = {
   messages: Messages;
@@ -86,12 +86,6 @@ const getRangeBounds = (anchorMonth: string, range: BodyMetricsRange, currentMon
   return { start, end };
 };
 
-const buildRangeLabel = (messages: Messages, range: BodyMetricsRange) => {
-  const option = RANGE_OPTIONS.find((item) => item.id === range);
-
-  return option ? messages[option.labelKey] : messages.bodyMetricsRange1MonthLabel;
-};
-
 export function BodyScreen({ messages, locale }: BodyScreenProps) {
   const { entries, height: bodyHeight, age: bodyAge, ready, error: bodyDataError, retry, setEntries, setProfile } = useBodyData();
   const [writeError, setWriteError] = useState(false);
@@ -104,12 +98,10 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
   const [recentLimit, setRecentLimit] = useState(RECENT_INITIAL_LIMIT);
   const [range, setRange] = useState<BodyMetricsRange>('1m');
   const [anchorMonth, setAnchorMonth] = useState(() => getMonthKey());
-  const [chartPopulationKey, setChartPopulationKey] = useState(0);
   const [showBodyFat, setShowBodyFat] = useState(false);
   const [isMeasurementSheetOpen, setIsMeasurementSheetOpen] = useState(false);
   const [isProfileSheetOpen, setIsProfileSheetOpen] = useState(false);
-  const measurementSheetRef = useRef<HTMLElement | null>(null);
-  const measurementTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const sheetTriggerRef = useRef<HTMLButtonElement | null>(null);
   const profileDraftInitializedRef = useRef(false);
 
 
@@ -169,15 +161,13 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
     setIsProfileSheetOpen(false);
   };
 
-  useBodySheetFocus(isAnySheetOpen, measurementSheetRef, measurementTriggerRef, dismissMeasurementSheet, dismissProfileSheet);
-
   useEffect(() => {
     setRecentLimit(RECENT_INITIAL_LIMIT);
   }, [anchorMonth, range]);
 
   const openProfileSheet = (trigger: HTMLButtonElement) => {
     setWriteError(false);
-    measurementTriggerRef.current = trigger;
+    sheetTriggerRef.current = trigger;
     if (!profileDraftInitializedRef.current) {
       setProfileDraft({ height: selectedHeight, age: bodyAge.trim() });
       profileDraftInitializedRef.current = true;
@@ -235,7 +225,6 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
         return sortBodyMetricEntries([nextEntry, ...remaining]);
       });
       discardMeasurementDraft();
-      setChartPopulationKey((current) => current + 1);
     } catch {
       setWriteError(true);
     } finally {
@@ -246,7 +235,7 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
 
   const beginEdit = (entry: BodyMetricEntry, trigger: HTMLButtonElement) => {
     setWriteError(false);
-    measurementTriggerRef.current = trigger;
+    sheetTriggerRef.current = trigger;
     setEditingEntryId(entry.id);
     setDraft({
       date: entry.date,
@@ -307,7 +296,6 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
     }
 
     setAnchorMonth(next);
-    setChartPopulationKey((current) => current + 1);
   };
 
   const selectRange = (nextRange: BodyMetricsRange) => {
@@ -316,7 +304,6 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
     }
 
     setRange(nextRange);
-    setChartPopulationKey((current) => current + 1);
   };
 
   if (!ready || bodyDataError) return (
@@ -332,7 +319,6 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
     <section className="panel body-panel view-stage">
       <div className="headline mode-headline">
           <div className="mode-header-copy">
-            <p className="screen-hero-kicker">{messages.bodyTabLabel}</p>
             <h1>{messages.bodyTitleLabel}</h1>
           </div>
       </div>
@@ -340,13 +326,28 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
       <div className="body-metrics-stack">
         {writeError && !isAnySheetOpen ? <p className="body-data-error" role="alert">{messages.bodyWriteError}</p> : null}
         <div className="body-metrics-top">
-        <section className="body-metrics-card body-metrics-chart-card">
+        <section className="body-metrics-card body-metrics-form-card">
+          {entries.length === 0 ? <p className="body-metrics-empty">{messages.bodyMetricsEmptyLabel}</p> : null}
+          <button
+            type="button"
+            className="body-metrics-add-button"
+            disabled={writePending}
+            onClick={(event) => {
+              setWriteError(false);
+              sheetTriggerRef.current = event.currentTarget;
+              setIsMeasurementSheetOpen(true);
+            }}
+          >
+            <span aria-hidden="true">+</span>
+            <span>{messages.bodyMetricsAddLabel}</span>
+          </button>
+        </section>
+
+        {entries.length > 0 ? <section className="body-metrics-card body-metrics-chart-card">
           <div className="body-metrics-card-head">
-            <div>
-              <p className="body-metrics-kicker">{messages.bodyMetricsGraphLabel}</p>
-            </div>
+            <h2 className="body-metrics-card-title">{messages.bodyMetricsGraphLabel}</h2>
             <div className="body-metrics-chart-controls">
-              <div className="body-metrics-month-nav" aria-label={messages.bodyMetricsMonthNavigationLabel}>
+              <div className="body-metrics-month-nav" role="group" aria-label={messages.bodyMetricsMonthNavigationLabel}>
                   <button
                     type="button"
                     className="body-metrics-month-button"
@@ -392,30 +393,12 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
                   <span className="sound-switch-thumb" />
                 </span>
                 <span className="body-metrics-series-toggle-label">{messages.bodyMetricsBodyFatToggleLabel}</span>
-                <span className="body-metrics-series-state">{showBodyFat ? messages.onLabel : messages.offLabel}</span>
               </button>
             </div>
           </div>
 
-          <BodyMetricsChart entries={filteredEntries} messages={messages} numberFormatter={numberFormatter} dateFormatter={dateFormatter} showBodyFat={showBodyFat} chartPopulationKey={chartPopulationKey} />
-        </section>
-
-        <section className="body-metrics-card body-metrics-form-card">
-          <button
-            ref={measurementTriggerRef}
-            type="button"
-            className="body-metrics-add-button"
-            disabled={writePending}
-            onClick={(event) => {
-              setWriteError(false);
-              measurementTriggerRef.current = event.currentTarget;
-              setIsMeasurementSheetOpen(true);
-            }}
-          >
-            <span aria-hidden="true">+</span>
-            <span>{messages.bodyMetricsAddLabel}</span>
-          </button>
-        </section>
+          <BodyMetricsChart entries={filteredEntries} messages={messages} numberFormatter={numberFormatter} dateFormatter={dateFormatter} showBodyFat={showBodyFat} />
+        </section> : null}
 
         </div>
 
@@ -527,12 +510,9 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
       </div>
 
       {isMeasurementSheetOpen ? (
-        <BodySheet ref={measurementSheetRef} labelledBy="body-metrics-sheet-title">
+        <BodySheet trigger={sheetTriggerRef.current} onDismiss={dismissMeasurementSheet} labelledBy="body-metrics-sheet-title">
             <div className="body-metrics-sheet-head">
-              <div>
-                <p className="body-metrics-kicker">{editingEntryId ? messages.bodyMetricsUpdateLabel : messages.bodyMetricsSaveLabel}</p>
-                <h2 id="body-metrics-sheet-title">{editingEntryId ? messages.bodyMetricsUpdateLabel : messages.bodyMetricsAddLabel}</h2>
-              </div>
+              <h2 id="body-metrics-sheet-title">{editingEntryId ? messages.bodyMetricsUpdateLabel : messages.bodyMetricsAddLabel}</h2>
               <button type="button" className="body-metrics-sheet-close" onClick={dismissMeasurementSheet} disabled={writePending} aria-label={messages.cancelLabel}>
                 ×
               </button>
@@ -594,12 +574,9 @@ export function BodyScreen({ messages, locale }: BodyScreenProps) {
       ) : null}
 
       {isProfileSheetOpen ? (
-        <BodySheet ref={measurementSheetRef} labelledBy="body-metrics-profile-sheet-title" profile>
+        <BodySheet trigger={sheetTriggerRef.current} onDismiss={dismissProfileSheet} labelledBy="body-metrics-profile-sheet-title">
             <div className="body-metrics-sheet-head">
-              <div>
-                <p className="body-metrics-kicker">{messages.editLabel}</p>
-                <h2 id="body-metrics-profile-sheet-title">{messages.bodyMetricsStatsLabel}</h2>
-              </div>
+              <h2 id="body-metrics-profile-sheet-title">{messages.bodyMetricsStatsLabel}</h2>
               <button type="button" className="body-metrics-sheet-close" onClick={dismissProfileSheet} disabled={writePending} aria-label={messages.cancelLabel}>
                 ×
               </button>

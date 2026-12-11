@@ -14,17 +14,11 @@ type Props = {
   numberFormatter: Intl.NumberFormat;
   dateFormatter: Intl.DateTimeFormat;
   showBodyFat: boolean;
-  chartPopulationKey: number;
 };
 
-export function BodyMetricsChart({ entries: filteredEntries, messages, numberFormatter, dateFormatter, showBodyFat, chartPopulationKey }: Props) {
-  const [isChartPopulationActive, setIsChartPopulationActive] = useState(false);
+export function BodyMetricsChart({ entries: filteredEntries, messages, numberFormatter, dateFormatter, showBodyFat }: Props) {
   const [selectedChartEntryId, setSelectedChartEntryId] = useState<string | null>(null);
   const [hoverChartEntryId, setHoverChartEntryId] = useState<string | null>(null);
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => setIsChartPopulationActive(true));
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
   const chartEntries = useMemo<ChartEntry[]>(
     () =>
       filteredEntries
@@ -62,7 +56,6 @@ export function BodyMetricsChart({ entries: filteredEntries, messages, numberFor
     }
   }, [chartEntries, hoverChartEntryId, selectedChartEntryId]);
 
-  const latestChartEntry = chartEntries[chartEntries.length - 1] ?? null;
   const displayChartEntries = useMemo(() => sampleChartEntries(chartEntries), [chartEntries]);
   const weightBounds = useMemo(
     () =>
@@ -71,7 +64,7 @@ export function BodyMetricsChart({ entries: filteredEntries, messages, numberFor
   );
   const bodyFatBounds = useMemo(
     () =>
-      getSeriesBounds(displayChartEntries.map((entry) => entry.bodyFat).filter((value): value is number => value != null)),
+      getSeriesBounds(displayChartEntries.map((entry) => entry.bodyFat).filter((value): value is number => value != null), 100),
     [displayChartEntries],
   );
 
@@ -102,7 +95,7 @@ export function BodyMetricsChart({ entries: filteredEntries, messages, numberFor
           kind: 'weight',
           left,
           top: (point.y / CHART_HEIGHT) * 100,
-          label: `${messages.weightLabel} ${numberFormatter.format(entry.weight)} kg`,
+          label: `${dateFormatter.format(entry.date)}: ${messages.weightLabel} ${numberFormatter.format(entry.weight)} kg`,
         });
       }
 
@@ -114,26 +107,40 @@ export function BodyMetricsChart({ entries: filteredEntries, messages, numberFor
           kind: 'bodyFat',
           left,
           top: (point.y / CHART_HEIGHT) * 100,
-          label: `${messages.bodyMetricsBodyFatLabel} ${numberFormatter.format(entry.bodyFat)}%`,
+          label: `${dateFormatter.format(entry.date)}: ${messages.bodyMetricsBodyFatLabel} ${numberFormatter.format(entry.bodyFat)}%`,
         });
       }
 
-      return dots;
+      return dots.length === 2 && dots[0].top === dots[1].top
+        ? dots.map((dot) => ({ ...dot, coincident: true }))
+        : dots;
     });
-  }, [bodyFatBounds, displayChartEntries, messages.bodyMetricsBodyFatLabel, messages.weightLabel, numberFormatter, showBodyFat, weightBounds]);
+  }, [bodyFatBounds, dateFormatter, displayChartEntries, messages.bodyMetricsBodyFatLabel, messages.weightLabel, numberFormatter, showBodyFat, weightBounds]);
 
   const activeChartEntryId = hoverChartEntryId ?? selectedChartEntryId;
   const activeChartEntry = activeChartEntryId ? chartEntries.find((entry) => entry.id === activeChartEntryId) ?? null : null;
+  const scales = [
+    { label: messages.weightLabel, bounds: weightBounds, format: (value: number) => `${numberFormatter.format(value)} kg`, color: '#7dd3fc', x: CHART_PADDING_X - 5, anchor: 'end' as const, visible: weightSegments.length > 0 },
+    { label: messages.bodyMetricsBodyFatLabel, bounds: bodyFatBounds, format: (value: number) => `${numberFormatter.format(value)}%`, color: '#fde68a', x: CHART_WIDTH - CHART_PADDING_X + 5, anchor: 'start' as const, visible: showBodyFat && bodyFatSegments.length > 0 },
+  ].filter((scale) => scale.visible);
+
+  if (scales.length === 0) {
+    return <p className="body-metrics-empty">{messages.bodyMetricsChartEmptyLabel}</p>;
+  }
 
   return (
     <>
+      <div className="body-metrics-chart-legend">
+        {scales.map((scale) => (
+          <span key={scale.label} className={scale.anchor === 'start' ? 'is-body-fat' : undefined} style={{ color: scale.color }}>{scale.label}</span>
+        ))}
+      </div>
       <div className="body-metrics-chart-frame">
         <svg
-          key={`chart-svg-${chartPopulationKey}`}
           viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-          className={`body-metrics-chart ${isChartPopulationActive ? 'is-populating' : ''}`}
+          className="body-metrics-chart"
           role="img"
-          aria-label={messages.bodyMetricsGraphLabel}
+          aria-label={`${messages.bodyMetricsGraphLabel}: ${scales.map(({ label, bounds, format }) => `${label} ${format(bounds.min)} – ${format(bounds.max)}`).join('; ')}`}
         >
           <defs>
             <linearGradient id="body-metrics-weight-stroke" x1="0" x2="1" y1="0" y2="0">
@@ -148,24 +155,27 @@ export function BodyMetricsChart({ entries: filteredEntries, messages, numberFor
 
           <rect x="0" y="0" width={CHART_WIDTH} height={CHART_HEIGHT} rx="20" fill="rgba(15, 23, 42, 0.38)" />
 
-          {[0.25, 0.5, 0.75].map((ratio) => (
+          {[0, 0.5, 1].map((ratio) => (
             <line
               key={ratio}
-              className={`body-metrics-grid-line body-metrics-grid-line-${ratio * 100}`}
               x1={CHART_PADDING_X}
               x2={CHART_WIDTH - CHART_PADDING_X}
               y1={CHART_PADDING_Y + (CHART_HEIGHT - CHART_PADDING_Y * 2) * ratio}
               y2={CHART_PADDING_Y + (CHART_HEIGHT - CHART_PADDING_Y * 2) * ratio}
-              stroke="rgba(255, 255, 255, 0.08)"
+              stroke="rgba(255, 255, 255, 0.18)"
               strokeDasharray="4 6"
             />
           ))}
+          {scales.map(({ label, bounds, format, color, x, anchor }) => (
+            <g key={label} fill={color} textAnchor={anchor} dominantBaseline="middle" fontSize="13">
+              <text x={x} y={CHART_PADDING_Y}>{format(bounds.max)}</text>
+              <text x={x} y={CHART_HEIGHT - CHART_PADDING_Y}>{format(bounds.min)}</text>
+            </g>
+          ))}
 
           {weightSegments.map((segment, segmentIndex) => (
-            <g key={`weight-${segmentIndex}`}>
               <path
-                className="body-metrics-series-path"
-                pathLength={1}
+                key={`weight-${segmentIndex}`}
                 d={buildPathData(segment)}
                 fill="none"
                 stroke="url(#body-metrics-weight-stroke)"
@@ -173,27 +183,12 @@ export function BodyMetricsChart({ entries: filteredEntries, messages, numberFor
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
-              {segment.map((point, pointIndex) => (
-                <circle
-                  key={`weight-point-${segmentIndex}-${pointIndex}`}
-                  cx={point.x}
-                  cy={point.y}
-                  r="3.5"
-                  className="body-metrics-series-point"
-                  fill="#7dd3fc"
-                  stroke="#0f172a"
-                  strokeWidth="2"
-                />
-              ))}
-            </g>
           ))}
 
           {showBodyFat
             ? bodyFatSegments.map((segment, segmentIndex) => (
-                <g key={`body-fat-${segmentIndex}`}>
                   <path
-                    className="body-metrics-series-path body-metrics-series-path-body-fat"
-                    pathLength={1}
+                    key={`body-fat-${segmentIndex}`}
                     d={buildPathData(segment)}
                     fill="none"
                     stroke="url(#body-metrics-body-fat-stroke)"
@@ -202,29 +197,16 @@ export function BodyMetricsChart({ entries: filteredEntries, messages, numberFor
                     strokeLinejoin="round"
                     strokeDasharray="7 5"
                   />
-                  {segment.map((point, pointIndex) => (
-                    <circle
-                      key={`body-fat-point-${segmentIndex}-${pointIndex}`}
-                      cx={point.x}
-                      cy={point.y}
-                      r="3.2"
-                      className="body-metrics-series-point body-metrics-series-point-body-fat"
-                      fill="#fde68a"
-                      stroke="#0f172a"
-                      strokeWidth="2"
-                    />
-                  ))}
-                </g>
               ))
             : null}
         </svg>
 
-        <div key={`chart-points-${chartPopulationKey}`} className="body-metrics-chart-points">
+        <div className="body-metrics-chart-points">
           {chartDots.map((dot) => (
             <button
               key={dot.id}
               type="button"
-              className={`body-metrics-chart-point ${dot.kind} ${activeChartEntryId === dot.entryId ? 'is-active' : ''}`}
+              className={`body-metrics-chart-point ${dot.kind}${dot.coincident ? ' is-coincident' : ''}${activeChartEntryId === dot.entryId ? ' is-active' : ''}`}
               style={{ left: `${dot.left}%`, top: `${dot.top}%` }}
               onClick={(event) => {
                 const rect = event.currentTarget.parentElement!.getBoundingClientRect();
@@ -246,48 +228,24 @@ export function BodyMetricsChart({ entries: filteredEntries, messages, numberFor
             </button>
           ))}
         </div>
-
-        {chartEntries.length === 0 ? (
-          <div className="body-metrics-chart-empty-overlay">
-            <p>{messages.bodyMetricsChartEmptyLabel}</p>
-          </div>
-        ) : null}
-
-        {activeChartEntry ? (
-          <div className="body-metrics-chart-detail" aria-live="polite">
-            <p className="body-metrics-chart-detail-kicker">{dateFormatter.format(activeChartEntry.date)}</p>
-            <div className="body-metrics-chart-detail-list">
-              <div className="body-metrics-chart-detail-row">
-                <span>{messages.weightLabel}</span>
-                <strong>{activeChartEntry.weight != null ? `${numberFormatter.format(activeChartEntry.weight)} kg` : '—'}</strong>
-              </div>
-              {activeChartEntry.bodyFat != null ? (
-                <div className="body-metrics-chart-detail-row">
-                  <span>{messages.bodyMetricsBodyFatLabel}</span>
-                  <strong>{`${numberFormatter.format(activeChartEntry.bodyFat)}%`}</strong>
-                </div>
-              ) : null}
+      </div>
+      {activeChartEntry ? (
+        <div className="body-metrics-chart-detail" aria-live="polite">
+          <p className="body-metrics-chart-detail-kicker">{dateFormatter.format(activeChartEntry.date)}</p>
+          <div className="body-metrics-chart-detail-list">
+            <div className="body-metrics-chart-detail-row">
+              <span>{messages.weightLabel}</span>
+              <strong>{activeChartEntry.weight != null ? `${numberFormatter.format(activeChartEntry.weight)} kg` : '—'}</strong>
             </div>
+            {activeChartEntry.bodyFat != null ? (
+              <div className="body-metrics-chart-detail-row">
+                <span>{messages.bodyMetricsBodyFatLabel}</span>
+                <strong>{`${numberFormatter.format(activeChartEntry.bodyFat)}%`}</strong>
+              </div>
+            ) : null}
           </div>
-        ) : null}
-      </div>
-
-      <div className="body-metrics-chart-legend">
-        <div className="body-metrics-chart-pill">
-          <span className="body-metrics-chart-swatch is-weight" aria-hidden="true" />
-          <span>{messages.weightLabel}</span>
-          <strong>{latestChartEntry?.weight != null ? `${numberFormatter.format(latestChartEntry.weight)} kg` : '—'}</strong>
         </div>
-        {showBodyFat ? (
-          <div className="body-metrics-chart-pill">
-            <span className="body-metrics-chart-swatch is-body-fat" aria-hidden="true" />
-            <span>{messages.bodyMetricsBodyFatLabel}</span>
-            <strong>{latestChartEntry?.bodyFat != null ? `${numberFormatter.format(latestChartEntry.bodyFat)}%` : '—'}</strong>
-          </div>
-        ) : null}
-      </div>
-
+      ) : null}
     </>
   );
-
 }

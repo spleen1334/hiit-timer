@@ -1,12 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSeriesSegments, CHART_PADDING_X, CHART_WIDTH, closestChartDot, getPointX, sampleChartEntries } from './chartGeometry.ts';
+import { buildSeriesSegments, CHART_PADDING_X, CHART_WIDTH, closestChartDot, getPointX, getSeriesBounds, sampleChartEntries } from './chartGeometry.ts';
 
 const entry = (day, weight = 70, bodyFat = 20) => ({
   id: String(day),
   date: new Date(Date.UTC(2026, 10, day)),
   weight,
   bodyFat,
+});
+
+test('keeps small changes in perspective and adds headroom for wider changes', () => {
+  assert.deepEqual(getSeriesBounds([70]), { min: 65, max: 75 });
+  assert.deepEqual(getSeriesBounds([70, 70.1]), { min: 65, max: 76 });
+  assert.deepEqual(getSeriesBounds([60, 100]), { min: 54, max: 106 });
+});
+
+test('respects percentage limits without clipping existing out-of-range values', () => {
+  assert.deepEqual(getSeriesBounds([0, 0.5], 100), { min: 0, max: 10 });
+  assert.deepEqual(getSeriesBounds([99.9, 100], 100), { min: 90, max: 100 });
+  assert.deepEqual(getSeriesBounds([105.2], 100), { min: 96, max: 106 });
 });
 
 test('positions both series by elapsed date and breaks missing values', () => {
